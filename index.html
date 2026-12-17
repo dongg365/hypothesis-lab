@@ -136,6 +136,7 @@ details.cyc .step{background:var(--bg)}
 details.hint{border:1px solid var(--line);border-radius:14px;padding:4px 16px;margin-bottom:18px;background:var(--bg)}
 details.hint summary{cursor:pointer;font-weight:700;min-height:40px;display:flex;align-items:center}
 details.hint ol{margin:4px 0 12px;padding-left:22px}
+.hintbox ol{margin:0 0 4px;padding-left:22px}.hintbox li{margin-bottom:6px}
 .concept{background:var(--navy);color:#fff;border-radius:18px;padding:clamp(18px,3vw,30px);margin-bottom:18px}
 .concept h3{font-size:24px;margin-bottom:10px}
 .concept p{opacity:.95}
@@ -475,10 +476,10 @@ function renderWork(id){const p=getProb(id);if(!p)return renderHome();CUR=id;con
   let h=`<section class="whead band"><div class="wrap"><div><a class="back" href="#">← 문제 목록</a><div><span class="chip">${p.no?p.no+'번 · ':''}${esc(p.area)} · ${esc(p.lv)}</span></div><h1>${esc(p.title)}</h1><p>${esc(p.story)}</p>
   <div class="kv"><b>바꿀 수 있는 것 ${p.vars.length}가지</b>${p.vars.map(v=>`<span class="chip">${esc(v.n)}</span>`).join('')}<b>측정할 수 있는 것 ${p.outs.length}가지</b>${p.outs.map(o=>`<span class="chip">${esc(o.n)}</span>`).join('')}</div></div>${scene(p.scene)}</div></section>
   <section class="band"><div class="narrow">${flowHTML(pj)}`;
-  if(p.hints.length)h+=`<details class="hint"><summary>막힐 때 보는 힌트 (${p.hints.length}개)</summary><ol>${p.hints.map(x=>`<li>${esc(x)}</li>`).join('')}</ol></details>`;
   pj.cycles.forEach((c,ci)=>{if(ci<last||(c.closed&&pj.done&&ci===last&&pj.cycles.length>1&&false))h+=`<details class="cyc"><summary>${ci+1}차 탐구 · ${esc(c.hyp||'가설 없음')} ${c.closed?`<span class="vd ${c.cv}">${VDS[c.cv]||''}</span>`:''}</summary><div>${cycleHTML(p,pj,ci)}</div></details>`});
   if(pj.cycles.length>1)h+=`<h2 style="font-size:24px;margin:18px 0 12px">${last+1}차 탐구</h2>`;
   h+=cycleHTML(p,pj,last);
+  if(p.hints.length){const n=Math.min(pj.hn||0,p.hints.length);h+=`<div class="step hintbox"><h3>막힐 때 보는 힌트 <span class="mut" style="font-weight:500">${n} / ${p.hints.length}개 열어 봄</span></h3>${n?`<ol>${p.hints.slice(0,n).map(x=>`<li>${esc(x)}</li>`).join('')}</ol>`:'<p class="mut">스스로 먼저 생각해 보고, 정말 막혔을 때 하나씩 열어 보세요.</p>'}${n<p.hints.length?`<div class="acts"><button data-a="hint">힌트 ${n+1} 보기</button></div>`:''}</div>`}
   if(lc.closed&&!pj.done)h+=`<div class="step"><h3>다음 단계</h3><p>${lc.cv==='s'?'가설이 지지되었어요. 다른 변인도 확인해 보거나 탐구를 마칠 수 있어요.':'가설을 고쳐 다시 탐구해 보세요. 이번 결과가 새 가설의 단서예요.'}</p><div class="acts"><button class="${lc.cv==='s'?'':'pri'}" data-a="newcyc">가설을 수정해 다시 탐구</button><button class="${lc.cv==='s'?'pri':''}" data-a="finish">탐구 마치기</button></div></div>`;
   if(pj.done){h+=p.concept?`<div class="concept"><h3>과학 개념 정리</h3><p>${esc(p.concept)}</p></div>`:'';h+=`<div class="acts" style="margin-bottom:18px"><button data-a="more">새 가설로 더 탐구하기</button></div>`}
   h+=`<div class="step rep"><h3>탐구 보고서</h3><p class="mut">지금까지의 탐구 과정 전체를 보고서 형식으로 복사해요. 한글(HWP)이나 문서에 붙여넣어 제출하세요. 표는 탭으로 구분되어 있어요.</p><div class="row2" style="grid-template-columns:minmax(0,1fr) minmax(0,2fr)"><div><label for="cls">반</label><select id="cls" data-f="cls">${opt('','반 선택',!S.cls)}${CLASSES.map(c=>opt(c,c,S.cls===c)).join('')}</select></div><div><label for="nm">학번과 이름</label><input id="nm" data-f="name" value="${esc(S.name)}" placeholder="예: 10101 김탐구"></div></div>${FORM.base?`<p class="tip" style="margin-top:14px"><b>제출 방법</b>: ① 반을 고르고 학번과 이름을 써요. ② [구글 설문지로 제출하기]를 누르면 보고서가 자동으로 복사되고 설문지가 열려요. 이름과 문제는 미리 채워져 있어요. ③ 설문지의 "탐구 보고서" 칸에 붙여넣기(Ctrl+V, 휴대폰은 길게 눌러 붙여넣기)한 뒤 제출해요.</p>`:''}<div class="acts">${FORM.base?`<a class="btn pri" id="sub" data-a="sub" href="${esc(formURL(p))}" target="_blank" rel="noopener">구글 설문지로 제출하기</a><button data-a="rep">탐구 보고서 복사</button>`:'<button class="pri" data-a="rep">탐구 보고서 복사</button>'}<button data-a="reset">이 문제 처음부터 다시</button></div><details class="hint" style="margin-top:14px"><summary>보고서 미리보기</summary><textarea id="reptxt" readonly aria-label="보고서 미리보기"></textarea></details></div>`;
@@ -654,6 +655,7 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('[data-a]');if(
     case'lock':{if(!c.hyp.trim())return toast('가설을 써 주세요.');c.locked=true;if(!c.exps.length)c.exps.push(newExp(p,c));break}
     case'unlock':c.locked=false;break;
     case'fill':{const v=p.vars.find(q=>q.k===b.dataset.k);e.lvTxt=defLv(v).join(', ');break}
+    case'hint':pj.hn=Math.min((pj.hn||0)+1,p.hints.length);save();rerender();return;
     case'run':return runExp(b,ci,ei);
     case'skiprun':SKIP=true;return;
     case'rehyp':{c.cv='r';save();rerender();const t=document.querySelector(`#cw${ci}`);if(t){t.scrollIntoView({block:'center'});t.focus()}return}
