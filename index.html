@@ -596,15 +596,16 @@ function trialMs(id,o){if(id==='pend')return clamp(N(o.T,2)*1150,900,2600);if(id
 
 /* ---------- 실행 ---------- */
 let SKIP=false;
+const toExp=(ci,ei)=>{const el=document.querySelector(`[data-ci="${ci}"] [data-ei="${ei}"]`);if(el)el.scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})};
 function runExp(btn,ci,ei){if(busy)return;const p=getProb(CUR),pj=project(CUR),c=pj.cycles[ci],e=c.exps[ei];const er=checkExp(p,e);if(er.length)return toast(er[0]);
   const iv=ivOf(p,e);e.levels=levelsOf(iv,e);e.view=e.outs.includes(e.view)?e.view:e.outs[0];
-  if(p.manual){e.data=e.levels.map(()=>Array.from({length:e.n},()=>({o:{},f:{}})));e.ran=true;save();return rerender()}
+  if(p.manual){e.data=e.levels.map(()=>Array.from({length:e.n},()=>({o:{},f:{}})));e.ran=true;save();rerender();return toExp(ci,ei)}
   const raw=[];
   e.data=e.levels.map((Lv,li)=>Array.from({length:e.n},(_,ti)=>{const v={},f={};p.vars.forEach(x=>{const r=e.roles[x.k];v[x.k]=r==='iv'?Lv:r==='free'?(f[x.k]=rnd(x)):(x.t==='num'?+e.vals[x.k]:e.vals[x.k])});const o=p.model(v),oo={};e.outs.forEach(k=>{const d=outOf(p,k).dp;oo[k]=o[k]==null||!isFinite(o[k])?null:+o[k].toFixed(d)});raw.push({li,ti,v,o,oo});return{o:oo,f}}));
   busy=true;SKIP=false;const box=btn.closest('.rb');const ok=e.view,od=outOf(p,ok);
   let ms=raw.map(r=>trialMs(p.scene,r.o));const tot=ms.reduce((a,b)=>a+b,0),cap=Math.max(6000,Math.min(14000,raw.length*700));if(tot>cap)ms=ms.map(x=>Math.max(380,x*cap/tot));
   box.outerHTML=`<div class="live" id="live"><div class="lsc" id="lsc"></div><div><b id="lst">실험 준비 중…</b><div class="lval" id="lval">&nbsp;</div><div class="mut" id="lcnt"></div><div class="prog"><i id="lpg" style="transition:none"></i></div><div class="lchips" id="lch"></div><div class="acts"><button class="small" data-a="skiprun">결과 바로 보기</button></div></div></div>`;
-  const fin=()=>{busy=false;e.ran=true;save();rerender()};
+  const fin=()=>{busy=false;e.ran=true;save();rerender();toExp(ci,ei)};
   let k=0;const step=()=>{if(!$('#live')||SKIP)return fin();if(k>=raw.length){$('#lst').textContent='실험 완료! 결과를 정리하고 있어요.';return setTimeout(fin,650)}
     const r=raw[k],L=e.levels[r.li];$('#lsc').innerHTML=liveScene(p.scene,r.v,r.o);
     $('#lst').textContent=`${iv.n} ${L}${iv.u?' '+iv.u:''} · ${r.ti+1}회째 측정 중`;$('#lval').innerHTML='&nbsp;';$('#lcnt').textContent=`${k+1} / ${raw.length}번째 측정`;
