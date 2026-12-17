@@ -2,9 +2,6 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<!-- This site is hosted on Netlify. Anyone can build and deploy a site
-     like this one for free: https://netlify.new/?utm_campaign=loops&utm_source=ai-legible&utm_medium=owned&utm_content=comment&utm_id=7e538d0e-a62e-4f87-98ac-d38500cbac1e
-     Netlify hosting facts for this site: static/SSR served via Netlify Edge. -->
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#0d0f14">
 <title>통합과학 연구소 탈출</title>
@@ -165,7 +162,7 @@ table.t{border-collapse:collapse;width:100%;font-size:15px}
     <h1><span>2026 겨울 · 통합과학 특별 작전</span>통합과학 연구소 탈출</h1>
     <p>기말고사가 끝난 날, 연구소 견학을 온 너희 팀. 그 순간 중앙 인공지능 <b>GAIA</b>가 모든 문을 잠갔다.</p>
     <p>"1년 동안 배운 과학을 증명하지 못하면, 이 연구소는 영원히 봉쇄됩니다."</p>
-    <p class="note">5개 구역 · 33개의 방 · 2~4명 한 팀 · 진행은 기기에 자동 저장됩니다.<br><span id="verTag" style="opacity:.8">게임 버전 v3.1 · 12월 16일</span></p>
+    <p class="note">5개 구역 · 33개의 방 · 2~4명 한 팀 · 진행은 기기에 자동 저장됩니다.<br><span id="verTag" style="opacity:.8">게임 버전 v3.0 · 12월 16일</span></p>
     <div class="row"><button class="pri" id="bNew">새 게임 시작</button><button id="bCont" disabled>이어하기</button></div>
     <div class="row"><button class="ghost" id="bRestore">진행 코드로 복구</button><button class="ghost" id="bHow">게임 방법</button><button class="ghost" id="bTeach">교사용</button></div>
   </div>
@@ -1068,7 +1065,7 @@ function openMap(){
   b.innerHTML=WINGS.map((W,w)=>`<div class="nb" style="border-color:${W.c}"><h3 style="font-size:20px;color:${W.c}">${esc(W.n)}</h3><p class="note">${esc(W.u)}</p><div class="row" style="gap:6px">${ROOMS.map((R,i)=>R.w!==w?'':`<span class="chip" style="background:${S.doors[i]?'#3ddc84':i===S.room?W.c:'#2a3140'};color:${S.doors[i]||i===S.room?'#000':'#9aa4b5'};font-size:14px;padding:4px 10px">${i+1}. ${esc(R.n)}</span>`).join('')}</div></div>`).join('')});
 }
 function progCode(){const o={t:S.team,d:solvedN(),r:S.room,c:S.coins,h:S.hintN,p:S.play,e:S.pen};const s=btoa(unescape(encodeURIComponent(JSON.stringify(o))));return s+'.'+vcode(s)}
-const VER='v3.1 · 12월 16일';
+const VER='v3.0 · 12월 16일';
 const frontRoom=()=>{let k=0;while(k<LAST&&S.doors[k])k++;return k};
 let cuAsked=-1;
 setInterval(()=>{try{if(S&&room&&$('game').classList.contains('on')&&!$('sheetWrap').classList.contains('on')&&S.room<frontRoom()&&cuAsked!==frontRoom())catchUp()}catch(e){}},1500);
@@ -1235,7 +1232,7 @@ const SCHQ=(()=>{try{return (new URLSearchParams(location.search).get('school')|
 const SCHB=location.protocol==='file:'?'local':location.hostname.toLowerCase().replace(/^www\./,'').replace(/^[a-z0-9]+--/,'');
 const SCH=SCHB==='darling-macaron-faf71e.netlify.app'&&!SCHQ?'d9y9da':'k'+hsh(SCHB+'|'+SCHQ).toString(36),clsPid=c=>'ise26-'+SCH+'-c'+c;
 let tpeer=null,tconn=null,tTry=0,repT=null;
-function repMsg(){return {t:'rep',did:S.did,cls:S.cls,name:S.name,team:S.team,code:S.mode==='solo'?'':S.code,roles:S.roles,room:S.room,esc:solvedN(),hints:S.hintN,play:S.play,done:!!S.done,...(S.done?(()=>{const f=S.finish??(S.play+S.pen);return {fin:f,cert:vcode(S.team+'|F|'+f+'|'+S.hintN)}})():{})}}
+function repMsg(){return {t:'rep',did:S.did,cls:S.cls,name:S.name,team:S.team,code:S.mode==='solo'?'':S.code,roles:S.roles,room:S.room,esc:solvedN(),hints:S.hintN,play:S.play,done:!!S.done}}
 function repNow(){try{if(tconn&&tconn.open)tconn.send(repMsg())}catch(e){}}
 function repStart(){
  if(!S||!S.cls)return;if(!S.did){S.did=Math.random().toString(36).slice(2,10);save()}
@@ -1312,10 +1309,10 @@ function dashView(tv){
   if(!dCls){dv.innerHTML='<p class="big" style="text-align:center;margin:20px">반을 골라 주세요</p>';return}
   const o=dLoad(dCls),list=Object.values(o),live=new Set((dRole==='viewer'?[...dLive]:dConns.filter(c=>c.open&&c._did).map(c=>c._did)).filter(k=>o[k])),now=Date.now();
   const teams={};list.forEach(r=>{const k=(r.code||'')+'|'+r.team;(teams[k]=teams[k]||{team:r.team,code:r.code,m:[]}).m.push(r)});
-  const T=Object.values(teams).map(t=>{const fm=t.m.filter(r=>r.done&&r.fin!=null).sort((a,b)=>a.fin-b.fin)[0];return Object.assign(t,{esc:Math.max(...t.m.map(r=>r.esc)),room:Math.max(...t.m.map(r=>r.room)),hints:t.m.reduce((a,r)=>a+(r.hints||0),0),play:Math.max(...t.m.map(r=>r.play)),done:t.m.some(r=>r.done),fin:fm?fm.fin:null,cert:fm?fm.cert:null,ok:fm?vcode(fm.team+'|F|'+fm.fin+'|'+(fm.hints||0))===fm.cert:false})}).sort((a,b)=>(b.done-a.done)||(a.done?(a.fin??1e9)-(b.fin??1e9):0)||b.esc-a.esc||a.play-b.play);
+  const T=Object.values(teams).map(t=>Object.assign(t,{esc:Math.max(...t.m.map(r=>r.esc)),room:Math.max(...t.m.map(r=>r.room)),hints:t.m.reduce((a,r)=>a+(r.hints||0),0),play:Math.max(...t.m.map(r=>r.play)),done:t.m.some(r=>r.done)})).sort((a,b)=>b.esc-a.esc||a.play-b.play);
   const ago=r=>live.has(r.did)?'<b style="color:#3ddc84">● 접속 중</b>':(()=>{const m=Math.floor((now-r.seen)/60000);return m<1?'방금':m<60?m+'분 전':m<1440?Math.floor(m/60)+'시간 전':Math.floor(m/1440)+'일 전'})();
   dv.innerHTML=(dHint?`<div class="clue" style="border-color:#ff4d3d"><h4>연결 안내</h4>${esc(dHint)}</div>`:'')+`<p><b>${dCls}반</b> · ${esc(dStat)} · 접속 중 ${live.size}명 · 기록된 학생 ${list.length}명 · 팀 ${T.length}개</p>`+
-   (T.length?`<table class="t"><tr><th>순위</th><th>팀</th><th>팀원 (담당)</th><th>탈출한 방</th><th>현재 방</th><th>힌트</th><th>플레이 시간</th><th>삭제</th></tr>${T.map((t,i)=>`<tr><td>${i+1}</td><td><b>${esc(t.team)}</b>${t.code?`<br><small>${esc(t.code)}</small>`:''}${t.done?`<br><b style="color:#ffd84d">🏆 탈출 완료</b>${t.fin!=null?`<br><small>최종 기록 <b>${fmt(t.fin)}</b><br>인증 ${esc(t.cert||'')} ${t.ok?'<b style="color:#3ddc84">✔ 자동 확인</b>':'<b style="color:#ff4d3d">✖ 불일치</b>'}</small>`:''}`:''}</td><td style="text-align:left;font-size:13px">${t.m.map(r=>`${esc(r.name)} (${(r.roles||[]).map(x=>ROLE[x]?ROLE[x].k:'').join('·')}) · ${ago(r)}`).join('<br>')}</td><td><b style="font-size:20px">${t.esc}</b> / ${LAST+1}</td><td>${t.room+1}. ${esc(ROOMS[Math.min(t.room,LAST)].n)}</td><td>${t.hints}</td><td>${fmt(t.play)}</td><td><button class="ghost" data-del="${i}" style="min-height:40px;padding:6px 12px">🗑 삭제</button></td></tr>`).join('')}</table>`:'<p class="note">아직 받은 기록이 없어요. 학생들이 게임을 시작하면(또는 이어하면) 10~30초 안에 나타납니다.</p>')+
+   (T.length?`<table class="t"><tr><th>순위</th><th>팀</th><th>팀원 (담당)</th><th>탈출한 방</th><th>현재 방</th><th>힌트</th><th>플레이 시간</th><th>삭제</th></tr>${T.map((t,i)=>`<tr><td>${i+1}</td><td><b>${esc(t.team)}</b>${t.code?`<br><small>${esc(t.code)}</small>`:''}${t.done?'<br><b style="color:#ffd84d">🏆 탈출 완료</b>':''}</td><td style="text-align:left;font-size:13px">${t.m.map(r=>`${esc(r.name)} (${(r.roles||[]).map(x=>ROLE[x]?ROLE[x].k:'').join('·')}) · ${ago(r)}`).join('<br>')}</td><td><b style="font-size:20px">${t.esc}</b> / ${LAST+1}</td><td>${t.room+1}. ${esc(ROOMS[Math.min(t.room,LAST)].n)}</td><td>${t.hints}</td><td>${fmt(t.play)}</td><td><button class="ghost" data-del="${i}" style="min-height:40px;padding:6px 12px">🗑 삭제</button></td></tr>`).join('')}</table>`:'<p class="note">아직 받은 기록이 없어요. 학생들이 게임을 시작하면(또는 이어하면) 10~30초 안에 나타납니다.</p>')+
    `<div class="row" style="margin-top:10px">${hLoad(dCls).length?`<button class="ghost" id="dunh">삭제한 기기 ${hLoad(dCls).length}대 다시 받기</button>`:''}<button class="ghost" id="dclr">${dCls}반 기록 모두 지우기</button></div><p class="note">학교 코드 <b style="font-size:16px;color:#ffd84d">${SCH.slice(-4).toUpperCase()}</b> · 주소 ${esc(SCHB)}${SCHQ?' · school='+esc(SCHQ):''} · 게임 버전 ${VER}<br>PC와 휴대폰의 학교 코드가 같아야 같은 현황판을 함께 봅니다. 다르면 주소를 똑같이 맞춰 주세요.</p>`;
   dv.querySelectorAll('[data-del]').forEach(x=>x.onclick=()=>{const t=T[+x.dataset.del];if(!t||!confirm(`'${t.team}' 팀(${t.m.length}명)을 현황판에서 삭제할까요?\n이 기기들이 다시 보내는 기록도 받지 않습니다. (학생 기기의 게임 진행은 지워지지 않아요)`))return;dReq({t:'del',dids:t.m.map(r=>r.did)});draw()});
   const un=dv.querySelector('#dunh');if(un)un.onclick=()=>{if(confirm('삭제했던 기기의 기록을 다시 받을까요?')){dReq({t:'unhide'});draw()}};
@@ -1337,10 +1334,10 @@ $('bTeach').onclick=()=>openSheet('교사용','#cfd6e2',b=>{
  const go=()=>{if(hsh('ise26pin|'+b.querySelector('#tp').value.trim())!==1506309485){toast('PIN이 틀렸어요');return}teacher(b)};b.querySelector('#tg').onclick=go;b.querySelector('#tp').onkeydown=e=>{if(e.key==='Enter')go()};
 });
 function teacher(b){
- b.innerHTML=`<div class="tabs"><button data-t="d">반별 현황판</button><button data-t="k">정답표</button><button data-t="v">인증 확인(수동)</button><button data-t="j">방 이동</button></div><div id="tv"></div>`;
+ b.innerHTML=`<div class="tabs"><button data-t="d">반별 현황판</button><button data-t="k">정답표</button><button data-t="v">인증 확인</button><button data-t="j">방 이동</button></div><div id="tv"></div>`;
  const tv=b.querySelector('#tv');
  const tabs={d(){dashView(tv)},k(){tv.innerHTML=`<table class="t stack"><tr><th>#</th><th>방</th><th>정답</th><th>핵심 개념</th></tr>${ROOMS.map((R,i)=>`<tr><td>${i+1}</td><td>${esc(R.n)}<br><small>${esc(WINGS[R.w].n)}</small></td><td><b>${esc(R.lock.a.map(D).join(' / '))}</b></td><td style="text-align:left;font-size:13px">${esc(R.lock.x)}</td></tr>`).join('')}</table>`},
-  v(){tv.innerHTML=`<div class="clue"><h4>이제 자동으로 확인됩니다</h4>탈출한 팀은 <b>반별 현황판</b>에 🏆 최종 기록과 인증 결과(✔ 자동 확인)가 바로 표시됩니다. 이 탭은 현황판 연결이 안 됐을 때, 학생 인증서를 손으로 확인할 때만 쓰세요.</div><p class="note">학생 인증서의 팀 이름·최종 기록·힌트 수를 그대로 입력하면 인증 코드가 나온다. 학생 인증서의 코드와 같으면 진짜 기록이다.</p><label>팀 이름</label><input id="vt"><div class="grid2"><div><label>최종 기록 (예: 2:41:05 또는 58:12)</label><input id="vr"></div><div><label>힌트 사용 횟수</label><input id="vh" inputmode="numeric"></div></div><div class="disp" id="vo">----</div><label>방별 인증 코드 (방 번호)</label><input id="vn" inputmode="numeric"><div class="disp" id="vo2">----</div>`;
+  v(){tv.innerHTML=`<p class="note">학생 인증서의 팀 이름·최종 기록·힌트 수를 그대로 입력하면 인증 코드를 확인할 수 있다.</p><label>팀 이름</label><input id="vt"><div class="grid2"><div><label>최종 기록 (예: 2:41:05 또는 58:12)</label><input id="vr"></div><div><label>힌트 사용 횟수</label><input id="vh" inputmode="numeric"></div></div><div class="disp" id="vo">----</div><label>방별 인증 코드 (방 번호)</label><input id="vn" inputmode="numeric"><div class="disp" id="vo2">----</div>`;
    const go=()=>{const p=tv.querySelector('#vr').value.trim().split(':').map(Number);let sec=0;p.forEach(v=>sec=sec*60+(v||0));tv.querySelector('#vo').textContent=vcode(tv.querySelector('#vt').value.trim()+'|F|'+sec+'|'+(+tv.querySelector('#vh').value||0));const n=+tv.querySelector('#vn').value;tv.querySelector('#vo2').textContent=n?vcode(tv.querySelector('#vt').value.trim()+'|'+(n-1)):'----'};tv.querySelectorAll('input').forEach(i=>i.oninput=go)},
   j(){tv.innerHTML=`<p class="note">이 기기의 진행을 원하는 방으로 옮긴다. 앞의 방들은 모두 열린 것으로 처리된다. (태블릿 고장·교체 시 사용)</p>${S?'':'<p>먼저 게임을 시작하거나 이어하기 한 뒤 사용하세요.</p>'}<div class="row" style="gap:6px">${ROOMS.map((R,i)=>`<button data-j="${i}" style="flex:none">${i+1}. ${esc(R.n)}</button>`).join('')}</div>`;tv.querySelectorAll('[data-j]').forEach(x=>x.onclick=()=>{S=S||load();if(!S){toast('진행 중인 게임이 없어요');return}const n=+x.dataset.j;for(let i=0;i<n;i++)S.doors[i]=1;S.room=n;S.done=false;save();closeSheet();startGame(false);toast(ROOMS[n].n+'(으)로 이동')})}};
  b.querySelectorAll('[data-t]').forEach(x=>x.onclick=()=>{b.querySelectorAll('[data-t]').forEach(y=>y.classList.toggle('on',y===x));tabs[x.dataset.t]()});b.querySelector('[data-t="d"]').classList.add('on');tabs.d();
@@ -1354,4 +1351,3 @@ initTitle();requestAnimationFrame(loop);
 </script>
 </body>
 </html>
-
