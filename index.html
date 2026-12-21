@@ -213,7 +213,7 @@ details.hint ol{margin:4px 0 12px;padding-left:22px}
 </head>
 <body>
 <main id="app"><section class="hero band"><div class="wrap"><div><h1>가설 탐구 실험실</h1><p>불러오는 중…</p></div></div></section></main>
-<div class="ver" aria-label="프로그램 버전">v1.03</div>
+<div class="ver" aria-label="프로그램 버전">v1.04</div>
 <div id="toast" role="status" aria-live="polite"></div>
 <div id="cbox" hidden><p><b>아래 글을 선택해서 복사하세요</b> (Ctrl+C 또는 길게 눌러 복사)</p><textarea id="cboxt" readonly aria-label="복사할 내용"></textarea><div class="acts"><button data-a="cboxx">닫기</button></div></div>
 <script>
@@ -520,6 +520,7 @@ function report(){const p=getProb(CUR),pj=project(CUR);const L=['[가설-연역�
     c.exps.filter(e=>e.ran).forEach((e,ei)=>{const iv=ivOf(p,e);L.push('',`▷ 실험 ${ei+1}`,`조작 변인: ${iv.n} (${e.levels.join(', ')}${iv.u?' '+iv.u:''})`,'종속 변인: '+e.outs.map(k=>outOf(p,k).n).join(', '));const ctl=p.vars.filter(v=>e.roles[v.k]==='ctl').map(v=>`${v.n} ${e.vals[v.k]}${v.u?' '+v.u:''}`);if(ctl.length)L.push('통제 변인: '+ctl.join(', '));const fr=p.vars.filter(v=>e.roles[v.k]==='free').map(v=>v.n);if(fr.length)L.push('통제하지 않은 변인: '+fr.join(', '));L.push(`반복 횟수: ${e.n}회`);
       e.outs.forEach(k=>{const o=outOf(p,k),dm=Math.min(3,o.dp+1);L.push(`[${o.n}${o.u?' ('+o.u+')':''}]`,[iv.n+(iv.u?` (${iv.u})`:''),...Array.from({length:e.n},(_,i)=>`${i+1}회`),'평균','표준편차'].join('\t'));e.levels.forEach((lv,li)=>{const vals=e.data[li].map(t=>t.o[k]);const q=stat(vals);L.push([lv,...vals.map(x=>x==null?(o.nul||'—'):fmt(x,o.dp)),q.m==null?'—':fmt(q.m,dm),q.n>1?fmt(q.sd,dm):'—'].join('\t'))})})});
     if(c.closed){L.push('','결론: '+VD[c.cv],'근거: '+c.cwhy);if(c.cnext)L.push('새롭게 알게 된 점 / 다음 탐구: '+c.cnext)}});
+  if(p.custom){const d=S.custom.find(x=>x.id===p.id);if(d&&!d.imported){const o={...d};delete o.id;delete o.imported;L.push('','[내가 만든 문제의 공유 코드 — 선생님 확인용]',enc(o))}}
   return L.join('\n')}
 async function copyText(t,msg){try{await navigator.clipboard.writeText(t);toast(msg)}catch(_){const b=$('#cbox');b.hidden=false;const ta=$('#cboxt');ta.value=t;ta.focus();ta.select()}}
 
