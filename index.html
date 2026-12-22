@@ -221,7 +221,7 @@ details.hint ol{margin:4px 0 12px;padding-left:22px}
 </head>
 <body>
 <main id="app"><section class="hero band"><div class="wrap"><div><h1>가설 탐구 실험실</h1><p>불러오는 중…</p></div></div></section></main>
-<div class="ver" aria-label="프로그램 버전">v1.06</div>
+<div class="ver" aria-label="프로그램 버전">v1.08</div>
 <div id="toast" role="status" aria-live="polite"></div>
 <div id="cbox" hidden><p><b>아래 글을 선택해서 복사하세요</b> (Ctrl+C 또는 길게 눌러 복사)</p><textarea id="cboxt" readonly aria-label="복사할 내용"></textarea><div class="acts"><button data-a="cboxx">닫기</button></div></div>
 <script>
@@ -361,7 +361,7 @@ function buildCustom(d){
   return{id:d.id,custom:true,manual:d.mode==='manual',mode:'open',lv:d.mode==='manual'?'직접 실험':'가상 실험',area:d.area||'나의 문제',title:d.title||'제목 없는 문제',story:d.story||'',sum:(d.story||'').slice(0,40)+((d.story||'').length>40?'…':''),scene:'custom',vars,outs,model,hints:[],concept:'',imported:d.imported,hide:d.hide};
 }
 const getProb=id=>PROBS.find(p=>p.id===id)||(()=>{const d=S.custom.find(c=>c.id===id);return d?buildCustom(d):null})();
-const newCycle=prev=>({q:prev?prev.q:'',hyp:'',why0:'',expect:'',pred:prev?{...prev.pred}:{iv:'',dir:'',dv:'',res:''},locked:false,exps:[],cv:'',cwhy:'',cnext:'',closed:false});
+const newCycle=prev=>({q:prev?prev.q:'',hyp:'',why0:'',expect:'',pred:{iv:'',dir:'',dv:'',res:''},locked:false,exps:[],cv:'',cwhy:'',cnext:'',closed:false});
 const project=id=>S.proj[id]||(S.proj[id]={cycles:[newCycle()],done:false});
 const ivOf=(p,e)=>p.vars.find(v=>e.roles[v.k]==='iv');
 const outOf=(p,k)=>p.outs.find(o=>o.k===k);
@@ -403,14 +403,21 @@ function judge(p,c){if(!predOk(p,c))return null;const k=c.pred.dv,iv=p.vars.find
   let rows=vals.map((r,i)=>{const a=r.map(x=>x==null?big:x).filter(x=>x!=null&&isFinite(x));if(!a.length)return null;const q=stat(a);return{x:iv.t==='num'?+e.levels[i]:i,m:q.m,se:q.n>1?q.sd/Math.sqrt(q.n):Math.abs(q.m)*.05}}).filter(Boolean);
   if(rows.length<2)return u('비교할 수 있는 조건이 2개 이상 있어야 해요.');
   rows.sort((a,b)=>a.x-b.x);const m=rows.map(r=>r.m),n=m.length,mx=Math.max(...m),mn=Math.min(...m),mean=m.reduce((a,b)=>a+b,0)/n;
-  const se=Math.sqrt(rows.reduce((a,r)=>a+r.se*r.se,0)/n);const tol=Math.max((n>3?5.2:n>2?4.5:3.8)*se,.005*Math.abs(mean),.5*10**-o.dp);
-  const changed=mx-mn>tol,res=c.pred.res;let ok,seen;
+  const floor=Math.max(.005*Math.abs(mean),.5*10**-o.dp);const se=Math.sqrt(rows.reduce((a,r)=>a+r.se*r.se,0)/n);const tol=Math.max((n>3?5.2:n>2?4.5:3.8)*se,floor);
+  let changed=mx-mn>tol,ok,seen;const res=c.pred.res;
   if(iv.t==='cat'){ok=(res==='달라질')===changed;seen=changed?'조건에 따라 달라졌어요':'조건이 달라도 거의 같았어요'}
-  else{const diff=m[n-1]-m[0],slack=Math.max(tol,.25*(mx-mn));const up=diff>tol&&m.every((y,i)=>!i||y>=m[i-1]-slack),down=diff<-tol&&m.every((y,i)=>!i||y<=m[i-1]+slack);
-    const hi=m.indexOf(mx),lo=m.indexOf(mn),peak=hi>0&&hi<n-1&&mx-m[0]>tol&&mx-m[n-1]>tol,dip=lo>0&&lo<n-1&&m[0]-mn>tol&&m[n-1]-mn>tol;
-    seen=!changed?'거의 변하지 않았어요':peak?'중간 값에서 가장 컸어요':dip?'중간 값에서 가장 작았어요':up?'값이 커질수록 커졌어요':down?'값이 커질수록 작아졌어요':'일정한 경향이 없었어요';
-    const rev=c.pred.dir==='작아지면';
-    if(res==='커질')ok=rev?down:up;else if(res==='작아질')ok=rev?up:down;else if(res==='변하지 않을')ok=!changed;
+  else{/* 전체 자료의 기울기로 증가·감소 경향을 확인 */
+    const xm=rows.reduce((a,r)=>a+r.x,0)/n,sxx=rows.reduce((a,r)=>a+(r.x-xm)**2,0)||1,slope=rows.reduce((a,r)=>a+(r.x-xm)*(r.m-mean),0)/sxx,fit=slope*(rows[n-1].x-rows[0].x);
+    const df=e.data.reduce((a,r)=>a+Math.max(0,r.length-1),0),thr=df<4?3.5:df<8?2.9:2.5;const trend=Math.abs(slope)/(Math.max(se,.002*Math.abs(mean),1e-9)/Math.sqrt(sxx))>thr&&Math.abs(fit)>floor;
+    const slack=Math.max(3*se,floor,.25*(mx-mn));const up=trend&&slope>0&&m.every((y,i)=>!i||y>=m[i-1]-slack),down=trend&&slope<0&&m.every((y,i)=>!i||y<=m[i-1]+slack);
+    const hi=m.indexOf(mx),lo=m.indexOf(mn),ptol=Math.max(2.8*se,floor),peak=changed&&hi>0&&hi<n-1&&mx-m[0]>ptol&&mx-m[n-1]>ptol,dip=changed&&lo>0&&lo<n-1&&m[0]-mn>ptol&&m[n-1]-mn>ptol;
+    changed=changed||trend;
+    seen=peak?'중간 값에서 가장 컸어요':dip?'중간 값에서 가장 작았어요':up?'값이 커질수록 커졌어요':down?'값이 커질수록 작아졌어요':!changed?'뚜렷하게 변하지 않았어요':'일정한 경향이 없었어요';
+    if(res==='커질'||res==='작아질'){const wantUp=(res==='커질')!==(c.pred.dir==='작아지면');ok=wantUp?up:down;
+      if(!ok&&!df&&!(trend&&(slope>0)!==wantUp))return u('한 번씩만 측정해서 우연한 오차인지 알 수 없어요. 반복 횟수를 2회 이상으로 늘려 다시 실험해 보세요.');
+      if(!ok&&!changed){const narrow=rows[n-1].x-rows[0].x<.25*(iv.max-iv.min);
+        if(narrow||((wantUp?fit>0:fit<0)&&Math.abs(fit)>.08*Math.abs(mean)))return u(`차이가 측정 오차에 가려 확실하지 않아요. “${iv.n}”의 값 간격을 넓히거나 반복 횟수를 늘려 다시 실험해 보세요.`)}}
+    else if(res==='변하지 않을')ok=!changed;
     else{if(n<3)return u('“어느 값에서 가장 크다/작다”는 조건을 3개 이상 바꿔야 확인할 수 있어요.');ok=res==='어느 값에서 가장 클'?peak:dip}}
   return{v:ok?'s':'r',why:`“${iv.n}”에 따른 “${o.n}”의 평균은 ${seen}.`}}
 /* 결론까지 낸 탐구의 기록: 자료로 판정할 수 있으면 그 판정, 아니면 학생의 판단 */
@@ -446,7 +453,7 @@ function flowHTML(pj){const c=pj.cycles[pj.cycles.length-1];const s=pj.done?7:st
 const opt=(v,l,sel)=>`<option value="${esc(v)}"${sel?' selected':''}>${esc(l)}</option>`;
 
 function hypHTML(p,c,ci,ro,g,prevHyp){
-  if(c.locked||ro){return`<dl class="hyp"><dt>가설</dt><dd class="big">${esc(c.hyp)}</dd>${predOk(p,c)?`<dt>판정 기준 (가설의 틀)</dt><dd>${esc(predTxt(p,c))}</dd>`:''}${c.why0?`<dt>가설을 세운 이유</dt><dd>${esc(c.why0)}</dd>`:''}${c.expect?`<dt>가설이 맞다면 예상되는 결과</dt><dd>${esc(c.expect)}</dd>`:''}</dl>${!ro&&!c.exps.some(e=>e.ran)?'<div class="acts"><button class="small" data-a="unlock">가설 고치기</button></div>':''}`}
+  if(c.locked||ro){return`<dl class="hyp"><dt>가설</dt><dd class="big">${esc(c.hyp)}</dd>${predOk(p,c)&&predTxt(p,c)!==c.hyp?`<dt>판정 기준 (가설의 틀)</dt><dd>${esc(predTxt(p,c))}</dd>`:''}${c.why0?`<dt>가설을 세운 이유</dt><dd>${esc(c.why0)}</dd>`:''}${c.expect?`<dt>가설이 맞다면 예상되는 결과</dt><dd>${esc(c.expect)}</dd>`:''}</dl>${!ro&&!c.exps.some(e=>e.ran)?'<div class="acts"><button class="small" data-a="unlock">가설 고치기</button></div>':''}`}
   const iv=p.vars.find(v=>v.k===c.pred.iv);const cat=iv&&iv.t==='cat';
   const dirs=cat?['바뀌면']:['커지면','작아지면'];const res=cat?RES_C:RES_N;
   return`${prevHyp?`<p class="tip">이전 가설: “${esc(prevHyp)}” → 결과를 바탕으로 새 가설을 세워요.</p>`:''}
@@ -455,9 +462,8 @@ function hypHTML(p,c,ci,ro,g,prevHyp){
   <div class="pred">만약 <select data-f="p.iv" aria-label="조작 변인">${opt('','변인 고르기',!c.pred.iv)}${p.vars.map(v=>opt(v.k,v.n,c.pred.iv===v.k)).join('')}</select>이(가)
   <select data-f="p.dir" aria-label="변화 방향">${opt('','어떻게',!c.pred.dir)}${dirs.map(d=>opt(d,d,c.pred.dir===d)).join('')}</select>,
   <select data-f="p.dv" aria-label="측정값">${opt('','측정값 고르기',!c.pred.dv)}${p.outs.map(o=>opt(o.k,o.n,c.pred.dv===o.k)).join('')}</select>은(는)
-  <select data-f="p.res" aria-label="예상 결과">${opt('','어떻게',!c.pred.res)}${res.map(r=>opt(r,r,c.pred.res===r)).join('')}</select> 것이다.
-  <button class="small" data-a="mk">가설 칸에 옮기기</button></div>
-  <label for="h${ci}">가설</label><textarea id="h${ci}" data-f="hyp" placeholder="만약 ~라면, ~일 것이다.">${esc(c.hyp)}</textarea>
+  <select data-f="p.res" aria-label="예상 결과">${opt('','어떻게',!c.pred.res)}${res.map(r=>opt(r,r,c.pred.res===r)).join('')}</select> 것이다.</div>
+  <label for="h${ci}">가설 <small>(위에서 네 칸을 고르면 자동으로 만들어져요)</small></label><textarea id="h${ci}" readonly placeholder="만약 ~라면, ~일 것이다.">${esc(predOk(p,c)?predTxt(p,c):'')}</textarea>
   <label for="w${ci}">가설을 세운 이유 <small>(선택)</small></label><textarea id="w${ci}" data-f="why0" style="min-height:60px" placeholder="경험, 배운 내용, 관찰한 것 등">${esc(c.why0)}</textarea>
   <div class="acts"><button class="pri" data-a="lock">가설 확정하고 실험 설계하기</button></div>`}
 
@@ -559,7 +565,7 @@ const gRO=new ResizeObserver(es=>es.forEach(en=>drawG(en.target)));
 /* ---------- 보고서 ---------- */
 function report(id=CUR){const p=getProb(id),pj=project(id);const L=['[가설-연역적 탐구 보고서]','반: '+(S.cls||'')+'   학번과 이름: '+(S.name||''),`문제: ${p.no?p.no+'. ':''}${p.title}`];if(p.story)L.push('상황: '+p.story);
   const rs=pj.cycles.map((c,i)=>{const v=verdictOf(p,c);return v?`${i+1}차 ${RES[v]}`:''}).filter(Boolean);L.push('탐구 결과: '+(rs.length?rs.join(' → '):'아직 결론 전'));
-  pj.cycles.forEach((c,ci)=>{L.push('',`■ ${ci+1}차 탐구`,...(c.q?['탐구 질문: '+c.q]:[]),'가설: '+c.hyp);if(predOk(p,c))L.push('판정 기준(가설의 틀): '+predTxt(p,c));if(c.why0)L.push('가설을 세운 이유: '+c.why0);if(c.expect)L.push('가설이 맞다면 예상되는 결과: '+c.expect);
+  pj.cycles.forEach((c,ci)=>{L.push('',`■ ${ci+1}차 탐구`,...(c.q?['탐구 질문: '+c.q]:[]),'가설: '+c.hyp);if(predOk(p,c)&&predTxt(p,c)!==c.hyp)L.push('판정 기준(가설의 틀): '+predTxt(p,c));if(c.why0)L.push('가설을 세운 이유: '+c.why0);if(c.expect)L.push('가설이 맞다면 예상되는 결과: '+c.expect);
     c.exps.filter(e=>e.ran).forEach((e,ei)=>{const iv=ivOf(p,e);L.push('',`▷ 실험 ${ei+1}`,`조작 변인: ${iv.n} (${e.levels.join(', ')}${iv.u?' '+iv.u:''})`,'종속 변인: '+e.outs.map(k=>outOf(p,k).n).join(', '));const ctl=p.vars.filter(v=>e.roles[v.k]==='ctl').map(v=>`${v.n} ${e.vals[v.k]}${v.u?' '+v.u:''}`);if(ctl.length)L.push('통제 변인: '+ctl.join(', '));const fr=p.vars.filter(v=>e.roles[v.k]==='free').map(v=>v.n);if(fr.length)L.push('통제하지 않은 변인: '+fr.join(', '));L.push(`반복 횟수: ${e.n}회`);
       e.outs.forEach(k=>{const o=outOf(p,k),dm=Math.min(3,o.dp+1);L.push(`[${o.n}${o.u?' ('+o.u+')':''}]`,[iv.n+(iv.u?` (${iv.u})`:''),...Array.from({length:e.n},(_,i)=>`${i+1}회`),'평균','표준편차'].join('\t'));e.levels.forEach((lv,li)=>{const vals=e.data[li].map(t=>t.o[k]);const q=stat(vals);L.push([lv,...vals.map(x=>x==null?(o.nul||'—'):fmt(x,o.dp)),q.m==null?'—':fmt(q.m,dm),q.n>1?fmt(q.sd,dm):'—'].join('\t'))})})});
     if(c.closed){const j=judge(p,c);if(j)L.push('','자동 판정: '+RES[j.v]+' — '+j.why);L.push('','학생의 결론: '+VD[c.cv],'근거: '+c.cwhy);if(c.cnext)L.push('새롭게 알게 된 점 / 다음 탐구: '+c.cnext)}});
@@ -669,7 +675,7 @@ function route(keep){const h=decodeURIComponent(location.hash.slice(1));const cb
 function setF(el,ch){const f=el.dataset.f;if(f==='name'||f==='cls'){S[f]=el.value;save();const r=$('#reptxt');if(r)r.value=report();const sb=$('#sub');if(sb&&CUR)sb.href=formURL(getProb(CUR));return}
   const cy=el.closest('[data-ci]');if(!cy)return;const p=getProb(CUR),pj=project(CUR),c=pj.cycles[+cy.dataset.ci];const ex=el.closest('[data-ei]');const e=ex?c.exps[+ex.dataset.ei]:null;let re=false;const k=el.dataset.k;
   if(['q','hyp','why0','expect','cwhy','cnext'].includes(f))c[f]=el.value;
-  else if(f.startsWith('p.')){const x=f.slice(2);c.pred[x]=el.value;if(x==='iv'){c.pred.dir='';c.pred.res=''}re=x==='iv'}
+  else if(f.startsWith('p.')){const x=f.slice(2);c.pred[x]=el.value;if(x==='iv'){c.pred.dir='';c.pred.res=''}c.hyp=predOk(p,c)?predTxt(p,c):'';re=true}
   else if(f==='cv'){if(el.checked)c.cv=el.value;re=true}
   else if(e){const v=p.vars.find(q=>q.k===k);
     if(f==='role'){if(el.value==='iv'){p.vars.forEach(q=>{if(e.roles[q.k]==='iv')e.roles[q.k]=''});e.lvTxt='';e.lvc=[]}e.roles[k]=el.value;re=true}
@@ -700,8 +706,7 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('[data-a]');if(
   if(a==='gdoc')return copyText(recordText(),'탐구 기록을 복사했어요. 열린 구글 문서에 붙여넣으세요 (Ctrl+V).');
   if(!CUR)return;const p=getProb(CUR),pj=project(CUR);const cy=b.closest('[data-ci]');const ci=cy?+cy.dataset.ci:pj.cycles.length-1;const c=pj.cycles[ci];const ex=b.closest('[data-ei]');const ei=ex?+ex.dataset.ei:-1;const e=ei>=0?c.exps[ei]:null;
   switch(a){
-    case'mk':{const iv=p.vars.find(v=>v.k===c.pred.iv),dv=outOf(p,c.pred.dv);if(!iv||!c.pred.dir||!dv||!c.pred.res)return toast('가설의 틀에서 네 칸을 모두 골라 주세요.');c.hyp=`만약 ${josa(iv.n,'이','가')} ${c.pred.dir}, ${josa(dv.n,'은','는')} ${c.pred.res} 것이다.`;break}
-    case'lock':{if(!predOk(p,c))return toast('가설의 틀에서 네 칸을 모두 골라 주세요.');if(!c.hyp.trim())c.hyp=predTxt(p,c);c.locked=true;if(!c.exps.length)c.exps.push(newExp(p,c));break}
+    case'lock':{if(!predOk(p,c))return toast('가설의 틀에서 네 칸을 모두 골라 주세요.');c.hyp=predTxt(p,c);c.locked=true;if(!c.exps.length)c.exps.push(newExp(p,c));break}
     case'unlock':c.locked=false;break;
     case'fill':{const v=p.vars.find(q=>q.k===b.dataset.k);e.lvTxt=defLv(v).join(', ');break}
     case'hint':pj.hn=Math.min((pj.hn||0)+1,p.hints.length);save();rerender();return;
