@@ -133,6 +133,14 @@ details.cyc>div{padding:0 18px 18px}
 details.cyc .step{background:var(--bg)}
 .vd{display:inline-block;padding:2px 10px;border-radius:99px;font-size:14px;font-weight:700;color:#fff;background:var(--mut)}
 .vd.s{background:var(--ok)}.vd.r{background:var(--mag)}
+.mk{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}.mk .vd{font-size:12px}
+.home{display:flex;flex-direction:column}.probs{min-width:0}
+.rec{margin:20px 16px 0;padding:16px;background:var(--pan);border:1px solid var(--line);border-radius:16px}
+.rec h2{font-size:20px;margin:0 0 10px}.rec ul{list-style:none;margin:12px 0 8px;padding:0}.rec li{padding:9px 0;border-top:1px solid var(--line)}
+.rec li a{font-weight:700;color:inherit;text-decoration:none}.rec li a:hover{text-decoration:underline}.rec p{font-size:13px;margin:0}
+.rec .cnt{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;text-align:center;font-size:12px}.rec .cnt div{border:1px solid var(--line);border-radius:10px;padding:6px 2px}.rec .cnt b{display:block;font-size:22px}
+.rec .cnt .s b{color:var(--ok)}.rec .cnt .r b{color:var(--mag2)}
+@media(min-width:1100px){.home{display:grid;grid-template-columns:minmax(0,1fr) 290px;align-items:start}.probs{grid-column:1;grid-row:1}.rec{grid-column:2;grid-row:1;position:sticky;top:16px;max-height:calc(100vh - 60px);overflow:auto;margin:24px 16px 24px 0}}
 details.hint{border:1px solid var(--line);border-radius:14px;padding:4px 16px;margin-bottom:18px;background:var(--bg)}
 details.hint summary{cursor:pointer;font-weight:700;min-height:40px;display:flex;align-items:center}
 details.hint ol{margin:4px 0 12px;padding-left:22px}
@@ -213,7 +221,7 @@ details.hint ol{margin:4px 0 12px;padding-left:22px}
 </head>
 <body>
 <main id="app"><section class="hero band"><div class="wrap"><div><h1>가설 탐구 실험실</h1><p>불러오는 중…</p></div></div></section></main>
-<div class="ver" aria-label="프로그램 버전">v1.04</div>
+<div class="ver" aria-label="프로그램 버전">v1.05</div>
 <div id="toast" role="status" aria-live="polite"></div>
 <div id="cbox" hidden><p><b>아래 글을 선택해서 복사하세요</b> (Ctrl+C 또는 길게 눌러 복사)</p><textarea id="cboxt" readonly aria-label="복사할 내용"></textarea><div class="acts"><button data-a="cboxx">닫기</button></div></div>
 <script>
@@ -383,19 +391,27 @@ function cycleSVG(){const N=['문제 인식','가설 설정','실험 설계','�
   s+=`<path d="M${P[5][0]+52} ${P[5][1]+4}Q${cx} ${cy+34} ${P[1][0]-54} ${P[1][1]+4}" fill="none" stroke="#e0115f" stroke-width="2.5" stroke-dasharray="7 5" marker-end="url(#am)"/><text x="${cx}" y="${cy-2}" text-anchor="middle" fill="#ff8fb5" font-size="14" font-weight="700">기각되면 가설을 고쳐 다시</text><text x="${cx}" y="${cy+52}" text-anchor="middle" fill="#fff" font-size="17" font-weight="800">가설-연역적 탐구</text>`;
   P.forEach(([x,y],i)=>{s+=`<rect x="${x-54}" y="${y-19}" width="108" height="38" rx="19" fill="${i===1?'#e0115f':'rgba(255,255,255,.1)'}" stroke="${i===1?'#e0115f':'rgba(255,255,255,.55)'}"/><text x="${x}" y="${y+5}" text-anchor="middle" fill="#fff" font-size="15" font-weight="700">${N[i]}</text>`});
   return s+'</svg>'}
+const RES={s:'✓ 가설 맞음',r:'✗ 가설 틀림'};
+const started=pj=>!!pj&&(pj.cycles.length>1||pj.cycles[0].locked||!!pj.cycles[0].hyp.trim());
+const marks=pj=>pj.cycles.map((c,i)=>c.closed&&RES[c.cv]?`<span class="vd ${c.cv}">${i+1}차 ${RES[c.cv]}</span>`:'').join('');
+function recHTML(){const list=[...PROBS,...S.custom.map(d=>buildCustom(d))].filter(p=>started(S.proj[p.id]));
+  const last=pj=>{const d=pj.cycles.filter(c=>c.closed&&RES[c.cv]);return d.length?d[d.length-1].cv:''};const n=k=>list.filter(p=>last(S.proj[p.id])===k).length;
+  return`<aside class="rec" aria-label="내 탐구 기록"><h2>내 탐구 기록</h2>${list.length?`<div class="cnt"><div><b>${list.length}</b>탐구한 문제</div><div class="s"><b>${n('s')}</b>가설 맞음</div><div class="r"><b>${n('r')}</b>가설 틀림</div></div><ul>${list.map(p=>{const pj=S.proj[p.id],c=pj.cycles[pj.cycles.length-1];const now=!pj.done&&!c.closed?`<span class="vd">${pj.cycles.length}차 탐구 중</span>`:'';return`<li><a href="#${p.id}">${p.no?p.no+'. ':''}${esc(p.title)}</a><div class="mk">${marks(pj)}${now}</div></li>`}).join('')}</ul><p class="mut">맞음·틀림은 결론에서 내가 내린 판단이에요. 숫자는 문제별 마지막 결론을 센 값이에요.</p>`:'<p class="mut">아직 탐구한 문제가 없어요. 문제를 골라 가설을 세우면 여기에 기록돼요.</p>'}</aside>`}
 function card(p){const pj=S.proj[p.id];const st=!pj?['시작 전','']:pj.done?['탐구 완료','done']:[`${pj.cycles.length}차 탐구 중`,'go'];const lc=p.lv==='안내형'?'c1':p.lv==='도전'?'c3':'c2';
-  const inner=`${scene(p.scene)}<div class="b"><div class="meta">${p.no?p.no+' · ':''}${esc(p.area)} <span class="chip ${lc}">${esc(p.lv)}</span></div><h3>${esc(p.title)}</h3><div class="meta">${esc(p.sum)}</div><div class="st ${st[1]}">${st[0]}</div>`;
+  const inner=`${scene(p.scene)}<div class="b"><div class="meta">${p.no?p.no+' · ':''}${esc(p.area)} <span class="chip ${lc}">${esc(p.lv)}</span></div><h3>${esc(p.title)}</h3><div class="meta">${esc(p.sum)}</div><div class="st ${st[1]}">${st[0]}</div>${pj&&marks(pj)?`<div class="mk">${marks(pj)}</div>`:''}`;
   if(!p.custom)return`<a class="card" href="#${p.id}">${inner}</div></a>`;
   return`<div class="card">${inner}<div class="acts"><a class="btn small pri" href="#${p.id}">탐구하기</a>${p.imported&&p.hide?'':`<a class="btn small" href="#edit-${p.id}">고치기</a>`}<button class="small" data-a="ccode" data-id="${p.id}">공유 코드 복사</button><button class="small" data-a="cdel" data-id="${p.id}">삭제</button></div></div></div>`}
 function renderHome(){CUR=null;document.title='가설 탐구 실험실';
   const cs=S.custom.map(d=>buildCustom(d));
   $('#app').innerHTML=`<section class="hero band"><div class="wrap"><div><h1>가설 탐구 실험실</h1><p>문제 상황을 고르고, 스스로 가설을 세우고, 직접 설계한 실험으로 확인해 보세요. 결과가 가설과 맞지 않으면 가설을 고쳐 다시 도전합니다. 실험 결과는 실제처럼 측정 오차를 포함해서 나와요.</p><div class="lv"><span class="chip">안내형 2문제 · 단계별 도움</span><span class="chip">열린 탐구 8문제 · 변인이 많아요</span><span class="chip">나만의 문제 만들기</span></div></div>${cycleSVG()}</div></section>
+  <div class="home">${recHTML()}<div class="probs">
   <section class="band sec"><div class="wrap"><h2>안내형 문제</h2><p class="sub">단계마다 도움말을 보며 가설 설정, 변인 통제, 결론 도출 과정을 익혀요.</p><div class="grid">${PROBS.filter(p=>p.mode==='guided').map(card).join('')}</div></div></section>
   <section class="band sec"><div class="wrap"><h2>열린 탐구 문제</h2><p class="sub">정해진 길이 없어요. 바꿀 수 있는 변인이 많고, 그중에는 결과에 영향이 없는 것도 있어요. 무엇이 중요한지 스스로 찾아내세요.</p><div class="grid">${PROBS.filter(p=>p.mode==='open').map(card).join('')}</div></div></section>
   <section class="band sec"><div class="wrap"><h2>나의 문제</h2><p class="sub">직접 문제를 만들어 실제 실험 측정값을 입력하거나, 변인 사이의 관계를 정해 가상 실험을 할 수 있어요. 공유 코드로 친구나 선생님이 만든 문제를 가져올 수도 있어요.</p>
   <div class="acts" style="margin:0 0 18px"><a class="btn pri" href="#make">새 문제 만들기</a><button data-a="imp">공유 코드로 가져오기</button></div>
   <div id="impbox" hidden class="step"><label for="impt">공유 코드 붙여넣기</label><textarea id="impt" placeholder="HDLAB1.로 시작하는 코드"></textarea><div class="acts"><button class="pri" data-a="doimp">가져오기</button></div></div>
   ${cs.length?`<div class="grid">${cs.map(card).join('')}</div>`:'<p class="mut">아직 만든 문제가 없어요.</p>'}</div></section>
+  </div></div>
   <section class="band foot"><div class="wrap">시뮬레이션 결과는 과학 원리를 단순화한 모델로 계산한 값이며, 실제 실험값과는 차이가 있을 수 있어요. 진행 내용은 이 기기의 브라우저에만 저장돼요. 제출할 때는 각 문제의 "탐구 보고서 복사"를 이용하세요.</div></section>`}
 
 /* ---------- 탐구 화면 ---------- */
@@ -516,6 +532,7 @@ const gRO=new ResizeObserver(es=>es.forEach(en=>drawG(en.target)));
 
 /* ---------- 보고서 ---------- */
 function report(){const p=getProb(CUR),pj=project(CUR);const L=['[가설-연역적 탐구 보고서]','반: '+(S.cls||'')+'   학번과 이름: '+(S.name||''),`문제: ${p.no?p.no+'. ':''}${p.title}`];if(p.story)L.push('상황: '+p.story);
+  const rs=pj.cycles.map((c,i)=>c.closed&&RES[c.cv]?`${i+1}차 ${RES[c.cv]}`:'').filter(Boolean);L.push('탐구 결과: '+(rs.length?rs.join(' → '):'아직 결론 전'));
   pj.cycles.forEach((c,ci)=>{L.push('',`■ ${ci+1}차 탐구`,...(c.q?['탐구 질문: '+c.q]:[]),'가설: '+c.hyp);if(c.why0)L.push('가설을 세운 이유: '+c.why0);if(c.expect)L.push('가설이 맞다면 예상되는 결과: '+c.expect);
     c.exps.filter(e=>e.ran).forEach((e,ei)=>{const iv=ivOf(p,e);L.push('',`▷ 실험 ${ei+1}`,`조작 변인: ${iv.n} (${e.levels.join(', ')}${iv.u?' '+iv.u:''})`,'종속 변인: '+e.outs.map(k=>outOf(p,k).n).join(', '));const ctl=p.vars.filter(v=>e.roles[v.k]==='ctl').map(v=>`${v.n} ${e.vals[v.k]}${v.u?' '+v.u:''}`);if(ctl.length)L.push('통제 변인: '+ctl.join(', '));const fr=p.vars.filter(v=>e.roles[v.k]==='free').map(v=>v.n);if(fr.length)L.push('통제하지 않은 변인: '+fr.join(', '));L.push(`반복 횟수: ${e.n}회`);
       e.outs.forEach(k=>{const o=outOf(p,k),dm=Math.min(3,o.dp+1);L.push(`[${o.n}${o.u?' ('+o.u+')':''}]`,[iv.n+(iv.u?` (${iv.u})`:''),...Array.from({length:e.n},(_,i)=>`${i+1}회`),'평균','표준편차'].join('\t'));e.levels.forEach((lv,li)=>{const vals=e.data[li].map(t=>t.o[k]);const q=stat(vals);L.push([lv,...vals.map(x=>x==null?(o.nul||'—'):fmt(x,o.dp)),q.m==null?'—':fmt(q.m,dm),q.n>1?fmt(q.sd,dm):'—'].join('\t'))})})});
