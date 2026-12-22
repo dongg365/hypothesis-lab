@@ -222,7 +222,7 @@ details.hint ol{margin:4px 0 12px;padding-left:22px}
 </head>
 <body>
 <main id="app"><section class="hero band"><div class="wrap"><div><h1>가설 탐구 실험실</h1><p>불러오는 중…</p></div></div></section></main>
-<div class="ver" aria-label="프로그램 버전">v1.09</div>
+<div class="ver" aria-label="프로그램 버전">v1.10</div>
 <div id="toast" role="status" aria-live="polite"></div>
 <div id="cbox" hidden><p><b>아래 글을 선택해서 복사하세요</b> (Ctrl+C 또는 길게 눌러 복사)</p><textarea id="cboxt" readonly aria-label="복사할 내용"></textarea><div class="acts"><button data-a="cboxx">닫기</button></div></div>
 <script>
@@ -239,7 +239,7 @@ const KEY='hd-lab.v1';
 const FORM={base:'https://docs.google.com/forms/d/e/1FAIpQLSf-B7o625M967m0neSnogHzsIIAJg4u3C6dNorQpX_4mAXBNg/viewform',eName:'1056356814',eProb:'176985688',eCls:''}
 const CLASSES=Array.from({length:14},(_,i)=>(i+1)+'반');;
 const probLabel=p=>p.custom?'나의 문제 (직접 만든 문제)':`${p.no}. ${p.title}`;
-const REC_LABEL='전체 탐구 기록';
+const REC_LABEL='최종 탐구기록 보내기';
 const formURL=(p,label)=>`${FORM.base}?usp=pp_url${FORM.eCls&&S.cls?`&entry.${FORM.eCls}=${encodeURIComponent(S.cls)}`:''}&entry.${FORM.eName}=${encodeURIComponent(FORM.eCls?(S.name||''):[S.cls,S.name].filter(Boolean).join(' '))}&entry.${FORM.eProb}=${encodeURIComponent(label||probLabel(p))}`;
 
 /* ---------- 문제 정의 ---------- */
@@ -432,7 +432,7 @@ function recordText(){const list=explored();const lines=list.map(p=>{const v=S.p
   return['[탐구 기록]','반: '+(S.cls||'')+'   학번과 이름: '+(S.name||''),`탐구한 문제: ${list.length}개`,'',...lines].join('\n')}
 function recHTML(){const list=explored();
   const last=p=>{const d=S.proj[p.id].cycles.map(c=>verdictOf(p,c)).filter(Boolean);return d.length?d[d.length-1]:''};const n=k=>list.filter(p=>last(p)===k).length;
-  return`<aside class="rec" aria-label="내 탐구 기록"><h2>내 탐구 기록</h2>${list.length?`<div class="cnt"><div><b>${list.length}</b>탐구한 문제</div><div class="s"><b>${n('s')}</b>가설 맞음</div><div class="r"><b>${n('r')}</b>가설 틀림</div></div><ul>${list.map(p=>{const pj=S.proj[p.id],c=pj.cycles[pj.cycles.length-1];const now=!pj.done&&!c.closed?`<span class="vd">${pj.cycles.length}차 탐구 중</span>`:'';return`<li><a href="#${p.id}">${p.no?p.no+'. ':''}${esc(p.title)}</a><div class="mk">${marks(p,pj)}${now}</div></li>`}).join('')}</ul><p class="mut">맞음·틀림은 가설의 틀과 실험 자료를 비교해 자동으로 판정해요. 숫자는 문제별 마지막 결론을 센 값이에요.</p><div class="send"><label for="cls">반</label><select id="cls" data-f="cls">${opt('','반 선택',!S.cls)}${CLASSES.map(c=>opt(c,c,S.cls===c)).join('')}</select><label for="nm">학번과 이름</label><input id="nm" data-f="name" value="${esc(S.name)}" placeholder="예: 10101 김탐구"></div><div class="acts"><a class="btn small pri" href="${FORM.base}" target="_blank" rel="noopener" data-a="send">선생님께 기록 보내기</a></div><p class="mut">누르면 맞음·틀림 기록이 복사되고 설문지가 열려요. “탐구 보고서” 칸에 붙여넣고(Ctrl+V) 제출하세요.</p>`:'<p class="mut">아직 탐구한 문제가 없어요. 문제를 골라 가설을 세우면 여기에 기록돼요.</p>'}</aside>`}
+  return`<aside class="rec" aria-label="내 탐구 기록"><h2>내 탐구 기록</h2>${list.length?`<div class="cnt"><div><b>${list.length}</b>탐구한 문제</div><div class="s"><b>${n('s')}</b>가설 맞음</div><div class="r"><b>${n('r')}</b>가설 틀림</div></div><ul>${list.map(p=>{const pj=S.proj[p.id],c=pj.cycles[pj.cycles.length-1];const now=!pj.done&&!c.closed?`<span class="vd">${pj.cycles.length}차 탐구 중</span>`:'';return`<li><a href="#${p.id}">${p.no?p.no+'. ':''}${esc(p.title)}</a><div class="mk">${marks(p,pj)}${now}</div></li>`}).join('')}</ul><p class="mut">맞음·틀림은 가설의 틀과 실험 자료를 비교해 자동으로 판정해요. 숫자는 문제별 마지막 결론을 센 값이에요.</p><div class="send"><label for="cls">반</label><select id="cls" data-f="cls">${opt('','반 선택',!S.cls)}${CLASSES.map(c=>opt(c,c,S.cls===c)).join('')}</select><label for="nm">학번과 이름</label><input id="nm" data-f="name" value="${esc(S.name)}" placeholder="예: 10101 김탐구"></div><div class="acts"><a class="btn small pri" href="${FORM.base}" target="_blank" rel="noopener" data-a="send">최종 탐구기록 보내기</a></div><p class="mut">누르면 맞음·틀림 기록이 복사되고 설문지가 열려요. “탐구 보고서” 칸에 붙여넣고(Ctrl+V) 제출하세요.</p>`:'<p class="mut">아직 탐구한 문제가 없어요. 문제를 골라 가설을 세우면 여기에 기록돼요.</p>'}</aside>`}
 function card(p){const pj=S.proj[p.id];const st=!pj?['시작 전','']:pj.done?['탐구 완료','done']:[`${pj.cycles.length}차 탐구 중`,'go'];const lc=p.lv==='안내형'?'c1':p.lv==='도전'?'c3':'c2';
   const inner=`${scene(p.scene)}<div class="b"><div class="meta">${p.no?p.no+' · ':''}${esc(p.area)} <span class="chip ${lc}">${esc(p.lv)}</span></div><h3>${esc(p.title)}</h3><div class="meta">${esc(p.sum)}</div><div class="st ${st[1]}">${st[0]}</div>${pj&&marks(p,pj)?`<div class="mk">${marks(p,pj)}</div>`:''}`;
   if(!p.custom)return`<a class="card" href="#${p.id}">${inner}</div></a>`;
