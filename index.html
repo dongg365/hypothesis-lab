@@ -132,7 +132,7 @@ details.cyc>summary{cursor:pointer;padding:14px 18px;font-weight:700;min-height:
 details.cyc>div{padding:0 18px 18px}
 details.cyc .step{background:var(--bg)}
 .vd{display:inline-block;padding:2px 10px;border-radius:99px;font-size:14px;font-weight:700;color:#fff;background:var(--mut)}
-.vd.s{background:var(--ok)}.vd.r{background:var(--mag)}.vd.u{background:#8a6d00}
+.vd.s{background:var(--ok)}.vd.r{background:var(--mag)}.vd.u{background:#8a6d00}.vd.n{background:var(--blue)}
 .mk{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}.mk .vd{font-size:12px}
 .home{display:flex;flex-direction:column}.probs{min-width:0}
 .rec{margin:20px 16px 0;padding:16px;background:var(--pan);border:1px solid var(--line);border-radius:16px}
@@ -223,7 +223,7 @@ details.hint ol{margin:4px 0 12px;padding-left:22px}
 </head>
 <body>
 <main id="app"><section class="hero band"><div class="wrap"><div><h1>가설 탐구 실험실</h1><p>불러오는 중…</p></div></div></section></main>
-<div class="ver" aria-label="프로그램 버전">v1.15</div>
+<div class="ver" aria-label="프로그램 버전">v1.16</div>
 <div id="toast" role="status" aria-live="polite"></div>
 <div id="cbox" hidden><p><b>아래 글을 선택해서 복사하세요</b> (Ctrl+C 또는 길게 눌러 복사)</p><textarea id="cboxt" readonly aria-label="복사할 내용"></textarea><div class="acts"><button data-a="cboxx">닫기</button></div></div>
 <script>
@@ -394,7 +394,7 @@ function cycleSVG(){const N=['문제 인식','가설 설정','실험 설계','�
   s+=`<path d="M${P[5][0]+52} ${P[5][1]+4}Q${cx} ${cy+34} ${P[1][0]-54} ${P[1][1]+4}" fill="none" stroke="#e0115f" stroke-width="2.5" stroke-dasharray="7 5" marker-end="url(#am)"/><text x="${cx}" y="${cy-2}" text-anchor="middle" fill="#ff8fb5" font-size="14" font-weight="700">기각되면 가설을 고쳐 다시</text><text x="${cx}" y="${cy+52}" text-anchor="middle" fill="#fff" font-size="17" font-weight="800">가설-연역적 탐구</text>`;
   P.forEach(([x,y],i)=>{s+=`<rect x="${x-54}" y="${y-19}" width="108" height="38" rx="19" fill="${i===1?'#e0115f':'rgba(255,255,255,.1)'}" stroke="${i===1?'#e0115f':'rgba(255,255,255,.55)'}"/><text x="${x}" y="${y+5}" text-anchor="middle" fill="#fff" font-size="15" font-weight="700">${N[i]}</text>`});
   return s+'</svg>'}
-const RES={s:'✓ 가설 맞음',r:'✗ 가설 틀림',u:'? 확인 안 됨'};
+const RES={s:'✓ 가설 맞음',r:'✗ 가설 틀림',u:'? 확인 안 됨',n:'△ 맞지만 해결 아님'};
 const predOk=(p,c)=>{const iv=p.vars.find(v=>v.k===c.pred.iv);if(!iv||!outOf(p,c.pred.dv))return false;const cat=iv.t==='cat';return(cat?['바뀌면']:['커지면','작아지면']).includes(c.pred.dir)&&(cat?RES_C:RES_N).includes(c.pred.res)};
 const predTxt=(p,c)=>`만약 ${josa(p.vars.find(v=>v.k===c.pred.iv).n,'이','가')} ${c.pred.dir}, ${josa(outOf(p,c.pred.dv).n,'은','는')} ${c.pred.res} 것이다.`;
 /* 가설의 틀(예측)과 실험 자료를 비교해 판정: s 맞음, r 틀림, u 확인 안 됨 */
@@ -422,18 +422,20 @@ function judge(p,c){if(!predOk(p,c))return null;const k=c.pred.dv,iv=p.vars.find
         if(narrow||((wantUp?fit>0:fit<0)&&Math.abs(fit)>(o.zoom?se:.08*Math.abs(mean))))return u(`차이가 측정 오차에 가려 확실하지 않아요. “${iv.n}”의 값 간격을 넓히거나 반복 횟수를 늘려 다시 실험해 보세요.`)}}
     else if(res==='변하지 않을')ok=!changed;
     else{if(n<3)return u('“어느 값에서 가장 크다/작다”는 조건을 3개 이상 바꿔야 확인할 수 있어요.');ok=res==='어느 값에서 가장 클'?peak:dip}}
+  /* "변하지 않는다"는 맞아도 문제를 해결하는 결론이 아니므로 맞음에서 제외 */
+  if(ok&&(res==='변하지 않을'||res==='달라지지 않을'))return{v:'n',why:`가설은 맞아요. “${iv.n}”은(는) “${o.n}”에 영향을 주지 않았어요. 하지만 이것만으로는 문제를 해결할 수 없으니, 결과를 바꾸는 다른 변인을 찾아 새 가설을 세워 보세요.`};
   return{v:ok?'s':'r',why:`“${iv.n}”에 따른 “${o.n}”의 평균은 ${seen}.`}}
 /* 결론까지 낸 탐구의 기록: 자료로 판정할 수 있으면 그 판정, 아니면 학생의 판단 */
 const verdictOf=(p,c)=>{if(!c.closed)return'';const j=judge(p,c);return j?j.v:RES[c.cv]?c.cv:''};
 const started=pj=>!!pj&&(pj.cycles.length>1||pj.cycles[0].locked||!!pj.cycles[0].hyp.trim());
 const marks=(p,pj)=>pj.cycles.map((c,i)=>{const v=verdictOf(p,c);return v?`<span class="vd ${v}">${i+1}차 ${RES[v]}</span>`:''}).join('');
 const explored=()=>[...PROBS,...S.custom.map(d=>buildCustom(d))].filter(p=>started(S.proj[p.id]));
-const SHORT={s:'✓ 맞음',r:'✗ 틀림',u:'? 확인 안 됨'};
+const SHORT={s:'✓ 맞음',r:'✗ 틀림',u:'? 확인 안 됨',n:'△ 맞지만 해결 아님'};
 function recordText(){const list=explored();const lines=list.map(p=>{const v=S.proj[p.id].cycles.map((c,i)=>{const r=verdictOf(p,c);return r?`${i+1}차 ${SHORT[r]}`:''}).filter(Boolean);return`${p.no?p.no+'. ':''}${p.title}: ${v.length?v.join(' → '):'아직 결론 전'}`});
   return['[탐구 기록]','반: '+(S.cls||'')+'   학번과 이름: '+(S.name||''),`탐구한 문제: ${list.length}개`,'',...lines].join('\n')}
 function recHTML(){const list=explored();
-  const last=p=>{const d=S.proj[p.id].cycles.map(c=>verdictOf(p,c)).filter(Boolean);return d.length?d[d.length-1]:''};const n=k=>list.filter(p=>last(p)===k).length;
-  return`<aside class="rec" aria-label="내 탐구 기록"><h2>내 탐구 기록</h2>${list.length?`<div class="cnt"><div><b>${list.length}</b>탐구한 문제</div><div class="s"><b>${n('s')}</b>가설 맞음</div><div class="r"><b>${n('r')}</b>가설 틀림</div></div><ul>${list.map(p=>{const pj=S.proj[p.id],c=pj.cycles[pj.cycles.length-1];const now=!pj.done&&!c.closed?`<span class="vd">${pj.cycles.length}차 탐구 중</span>`:'';return`<li><a href="#${p.id}">${p.no?p.no+'. ':''}${esc(p.title)}</a><div class="mk">${marks(p,pj)}${now}</div></li>`}).join('')}</ul><p class="mut">맞음·틀림은 가설의 틀과 실험 자료를 비교해 자동으로 판정해요. 숫자는 문제별 마지막 결론을 센 값이에요.</p><div class="send"><label for="cls">반</label><select id="cls" data-f="cls">${opt('','반 선택',!S.cls)}${CLASSES.map(c=>opt(c,c,S.cls===c)).join('')}</select><label for="nm">학번과 이름</label><input id="nm" data-f="name" value="${esc(S.name)}" placeholder="예: 10101 김탐구"></div><div class="acts"><a class="btn small pri" href="${FORM.base}" target="_blank" rel="noopener" data-a="send">최종 탐구기록 보내기</a></div><p class="mut">누르면 맞음·틀림 기록이 복사되고 설문지가 열려요. “탐구 보고서” 칸에 붙여넣고(Ctrl+V) 제출하세요.</p>`:'<p class="mut">아직 탐구한 문제가 없어요. 문제를 골라 가설을 세우면 여기에 기록돼요.</p>'}</aside>`}
+  const last=p=>{const d=S.proj[p.id].cycles.map(c=>verdictOf(p,c)).filter(v=>v&&v!=='n');return d.length?d[d.length-1]:''};const n=k=>list.filter(p=>last(p)===k).length;
+  return`<aside class="rec" aria-label="내 탐구 기록"><h2>내 탐구 기록</h2>${list.length?`<div class="cnt"><div><b>${list.length}</b>탐구한 문제</div><div class="s"><b>${n('s')}</b>가설 맞음</div><div class="r"><b>${n('r')}</b>가설 틀림</div></div><ul>${list.map(p=>{const pj=S.proj[p.id],c=pj.cycles[pj.cycles.length-1];const now=!pj.done&&!c.closed?`<span class="vd">${pj.cycles.length}차 탐구 중</span>`:'';return`<li><a href="#${p.id}">${p.no?p.no+'. ':''}${esc(p.title)}</a><div class="mk">${marks(p,pj)}${now}</div></li>`}).join('')}</ul><p class="mut">맞음·틀림은 가설의 틀과 실험 자료를 비교해 자동으로 판정해요. 숫자는 문제별 마지막 결론을 센 값이에요. △(변하지 않는다는 가설)는 맞음에 넣지 않아요.</p><div class="send"><label for="cls">반</label><select id="cls" data-f="cls">${opt('','반 선택',!S.cls)}${CLASSES.map(c=>opt(c,c,S.cls===c)).join('')}</select><label for="nm">학번과 이름</label><input id="nm" data-f="name" value="${esc(S.name)}" placeholder="예: 10101 김탐구"></div><div class="acts"><a class="btn small pri" href="${FORM.base}" target="_blank" rel="noopener" data-a="send">최종 탐구기록 보내기</a></div><p class="mut">누르면 맞음·틀림 기록이 복사되고 설문지가 열려요. “탐구 보고서” 칸에 붙여넣고(Ctrl+V) 제출하세요.</p>`:'<p class="mut">아직 탐구한 문제가 없어요. 문제를 골라 가설을 세우면 여기에 기록돼요.</p>'}</aside>`}
 function card(p){const pj=S.proj[p.id];const st=!pj?['시작 전','']:pj.done?['탐구 완료','done']:[`${pj.cycles.length}차 탐구 중`,'go'];const lc=p.lv==='안내형'?'c1':p.lv==='도전'?'c3':'c2';
   const inner=`${scene(p.scene)}<div class="b"><div class="meta">${p.no?p.no+' · ':''}${esc(p.area)} <span class="chip ${lc}">${esc(p.lv)}</span></div><h3>${esc(p.title)}</h3><div class="meta">${esc(p.sum)}</div><div class="st ${st[1]}">${st[0]}</div>${pj&&marks(p,pj)?`<div class="mk">${marks(p,pj)}</div>`:''}`;
   if(!p.custom)return`<a class="card" href="#${p.id}">${inner}</div></a>`;
@@ -536,7 +538,7 @@ function renderWork(id){const p=getProb(id);if(!p)return renderHome();CUR=id;con
   if(pj.cycles.length>1)h+=`<h2 style="font-size:24px;margin:18px 0 12px">${last+1}차 탐구</h2>`;
   h+=cycleHTML(p,pj,last);
   if(p.hints.length){const n=Math.min(pj.hn||0,p.hints.length);h+=`<div class="step hintbox"><h3>막힐 때 보는 힌트 <span class="mut" style="font-weight:500">${n} / ${p.hints.length}개 열어 봄</span></h3>${n?`<ol>${p.hints.slice(0,n).map(x=>`<li>${esc(x)}</li>`).join('')}</ol>`:'<p class="mut">스스로 먼저 생각해 보고, 정말 막혔을 때 하나씩 열어 보세요.</p>'}${n<p.hints.length?`<div class="acts"><button data-a="hint">힌트 ${n+1} 보기</button></div>`:''}</div>`}
-  if(lc.closed&&!pj.done)h+=`<div class="step"><h3>다음 단계</h3><p>${verdictOf(p,lc)==='s'?'가설이 맞았어요. 다른 변인도 확인해 보거나 탐구를 마칠 수 있어요.':verdictOf(p,lc)==='u'?'이 실험으로는 가설을 확인할 수 없어요. 가설에 맞는 실험을 다시 해 보세요.':'가설이 실험 결과와 달라요. 가설을 고쳐 다시 탐구해 보세요.'}</p><div class="acts"><button class="${verdictOf(p,lc)==='s'?'':'pri'}" data-a="newcyc">가설을 수정해 다시 탐구</button><button class="${verdictOf(p,lc)==='s'?'pri':''}" data-a="finish">탐구 마치기</button></div></div>`;
+  if(lc.closed&&!pj.done)h+=`<div class="step"><h3>다음 단계</h3><p>${verdictOf(p,lc)==='s'?'가설이 맞았어요. 다른 변인도 확인해 보거나 탐구를 마칠 수 있어요.':verdictOf(p,lc)==='n'?'영향이 없다는 것을 확인했어요. 이제 결과를 바꾸는 변인을 찾아 새 가설을 세워 보세요.':verdictOf(p,lc)==='u'?'이 실험으로는 가설을 확인할 수 없어요. 가설에 맞는 실험을 다시 해 보세요.':'가설이 실험 결과와 달라요. 가설을 고쳐 다시 탐구해 보세요.'}</p><div class="acts"><button class="${verdictOf(p,lc)==='s'?'':'pri'}" data-a="newcyc">가설을 수정해 다시 탐구</button><button class="${verdictOf(p,lc)==='s'?'pri':''}" data-a="finish">탐구 마치기</button></div></div>`;
   if(pj.done){h+=p.concept?`<div class="concept"><h3>과학 개념 정리</h3><p>${esc(p.concept)}</p></div>`:'';h+=`<div class="acts" style="margin-bottom:18px"><button data-a="more">새 가설로 더 탐구하기</button></div>`}
   h+=`<div class="step rep"><h3>탐구 보고서</h3><p class="mut">지금까지의 탐구 과정 전체를 보고서 형식으로 복사해요. 한글(HWP)이나 문서에 붙여넣어 제출하세요. 표는 탭으로 구분되어 있어요.</p><div class="row2" style="grid-template-columns:minmax(0,1fr) minmax(0,2fr)"><div><label for="cls">반</label><select id="cls" data-f="cls">${opt('','반 선택',!S.cls)}${CLASSES.map(c=>opt(c,c,S.cls===c)).join('')}</select></div><div><label for="nm">학번과 이름</label><input id="nm" data-f="name" value="${esc(S.name)}" placeholder="예: 10101 김탐구"></div></div>${FORM.base?`<p class="tip" style="margin-top:14px"><b>제출 방법</b>: ① 반을 고르고 학번과 이름을 써요. ② [구글 설문지로 제출하기]를 누르면 보고서가 자동으로 복사되고 설문지가 열려요. 이름과 문제는 미리 채워져 있어요. ③ 설문지의 "탐구 보고서" 칸에 붙여넣기(Ctrl+V, 휴대폰은 길게 눌러 붙여넣기)한 뒤 제출해요.</p>`:''}<div class="acts">${FORM.base?`<a class="btn pri" id="sub" data-a="sub" href="${esc(formURL(p))}" target="_blank" rel="noopener">구글 설문지로 제출하기</a><button data-a="rep">탐구 보고서 복사</button>`:'<button class="pri" data-a="rep">탐구 보고서 복사</button>'}<button data-a="reset">이 문제 처음부터 다시</button></div><details class="hint" style="margin-top:14px"><summary>보고서 미리보기</summary><textarea id="reptxt" readonly aria-label="보고서 미리보기"></textarea></details></div>`;
   h+='<div class="acts tolist"><a class="btn pri" href="#" data-a="tolist">← 문제 목록</a></div>';
