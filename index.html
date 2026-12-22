@@ -223,7 +223,7 @@ details.hint ol{margin:4px 0 12px;padding-left:22px}
 </head>
 <body>
 <main id="app"><section class="hero band"><div class="wrap"><div><h1>가설 탐구 실험실</h1><p>불러오는 중…</p></div></div></section></main>
-<div class="ver" aria-label="프로그램 버전">v1.17</div>
+<div class="ver" aria-label="프로그램 버전">v1.18</div>
 <div id="toast" role="status" aria-live="polite"></div>
 <div id="cbox" hidden><p><b>아래 글을 선택해서 복사하세요</b> (Ctrl+C 또는 길게 눌러 복사)</p><textarea id="cboxt" readonly aria-label="복사할 내용"></textarea><div class="acts"><button data-a="cboxx">닫기</button></div></div>
 <script>
@@ -518,7 +518,7 @@ function concHTML(p,c,ci,ro,g){
   if(ro)return`${j?`<p><span class="vd ${j.v}">자동 판정: ${RES[j.v]}</span></p><p class="mut">${esc(j.why)}</p>`:''}<p>내 결론: <span class="vd">${esc(VD[c.cv]||'')}</span></p><dl class="hyp"><dt>근거</dt><dd>${esc(c.cwhy)}</dd>${c.cnext?`<dt>새롭게 알게 된 점 / 다음 탐구</dt><dd>${esc(c.cnext)}</dd>`:''}</dl>`;
   return`${g?`<p class="tip">${G.concl}</p>`:''}<div class="radio">${Object.entries(VD).map(([k,l])=>`<label><input type="radio" name="cv${ci}" data-f="cv" value="${k}"${c.cv===k?' checked':''}>${l}</label>`).join('')}</div>
   <label for="cw${ci}">판단의 근거 <small>가설로 예상한 결과와 실제 결과를 비교하고, 자료의 수치를 써 주세요</small></label><textarea id="cw${ci}" data-f="cwhy">${esc(c.cwhy)}</textarea>
-  <label for="cn${ci}">새롭게 알게 된 점 / 다음에 확인하고 싶은 것 <small>(필수)</small></label><textarea id="cn${ci}" data-f="cnext">${esc(c.cnext)}</textarea>
+  <label for="cn${ci}">새롭게 알게 된 점 / 다음에 확인하고 싶은 것 <small>(필수, 띄어쓰기 빼고 10글자 이상)</small></label><textarea id="cn${ci}" data-f="cnext">${esc(c.cnext)}</textarea>
   <div class="acts"><button class="pri" data-a="close">${c.cv==='r'?'가설 기각 → 가설 다시 세우기':c.cv==='h'?'실험 더 설계하기':'결론 확정'}</button></div>`}
 
 function cycleHTML(p,pj,ci){const c=pj.cycles[ci],ro=c.closed,g=p.mode==='guided';const prev=ci>0?pj.cycles[ci-1].hyp:'';
@@ -732,7 +732,7 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('[data-a]');if(
     case'delx':return arm(b,()=>{c.exps.splice(ei,1);if(!c.exps.length)c.exps.push(newExp(p,c));save();rerender()});
     case'close':{if(!c.cv)return toast('가설을 지지하는지, 기각하는지 골라 주세요.');
       if(c.cv==='h'){const src=c.exps[c.exps.length-1];if(!src||src.ran)c.exps.push(src?copyExp(src):newExp(p,c));c.cv='';save();rerender();const all=document.querySelectorAll(`[data-ci="${ci}"] .exp`);all[all.length-1]?.scrollIntoView({block:'start'});return}
-      if(!c.cwhy.trim())return toast('판단의 근거를 써 주세요.');if(!c.cnext.trim()){$(`#cn${ci}`)?.focus();return toast('새롭게 알게 된 점을 써 주세요.')}c.closed=true;const jv=verdictOf(p,c);
+      if(!c.cwhy.trim())return toast('판단의 근거를 써 주세요.');const nl=[...c.cnext.replace(/\s/g,'')].length;if(nl<10){$(`#cn${ci}`)?.focus();return toast(`새롭게 알게 된 점을 10글자 이상 써 주세요. (지금 ${nl}글자)`)}c.closed=true;const jv=verdictOf(p,c);
       if(c.cv==='r'){pj.cycles.push(newCycle(c));pj.done=false;save();rerender();document.querySelector(`[data-ci="${pj.cycles.length-1}"]`)?.scrollIntoView({block:'start'});toast(jv==='s'?'자동 판정은 “가설 맞음”이에요. 이전 탐구의 판정 이유를 확인해 보세요.':'새 가설을 세워 보세요. 이전 탐구는 위에 기록으로 남아 있어요.');return}
       if(jv!=='s'){save();rerender();toast(`자동 판정: ${RES[jv]} — 아래 판정 이유를 확인하세요.`);return}
       break}
