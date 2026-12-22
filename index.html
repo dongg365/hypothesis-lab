@@ -222,7 +222,7 @@ details.hint ol{margin:4px 0 12px;padding-left:22px}
 </head>
 <body>
 <main id="app"><section class="hero band"><div class="wrap"><div><h1>가설 탐구 실험실</h1><p>불러오는 중…</p></div></div></section></main>
-<div class="ver" aria-label="프로그램 버전">v1.11</div>
+<div class="ver" aria-label="프로그램 버전">v1.12</div>
 <div id="toast" role="status" aria-live="polite"></div>
 <div id="cbox" hidden><p><b>아래 글을 선택해서 복사하세요</b> (Ctrl+C 또는 길게 눌러 복사)</p><textarea id="cboxt" readonly aria-label="복사할 내용"></textarea><div class="acts"><button data-a="cboxx">닫기</button></div></div>
 <script>
@@ -239,7 +239,7 @@ const KEY='hd-lab.v1';
 const FORM={base:'https://docs.google.com/forms/d/e/1FAIpQLSf-B7o625M967m0neSnogHzsIIAJg4u3C6dNorQpX_4mAXBNg/viewform',eName:'1056356814',eProb:'176985688',eCls:''}
 const CLASSES=Array.from({length:14},(_,i)=>(i+1)+'반');;
 const probLabel=p=>p.custom?'나의 문제 (직접 만든 문제)':`${p.no}. ${p.title}`;
-const REC_LABEL='최종결과 보내기';
+const REC_LABEL='최종 탐구기록 보내기';
 const formURL=(p,label)=>`${FORM.base}?usp=pp_url${FORM.eCls&&S.cls?`&entry.${FORM.eCls}=${encodeURIComponent(S.cls)}`:''}&entry.${FORM.eName}=${encodeURIComponent(FORM.eCls?(S.name||''):[S.cls,S.name].filter(Boolean).join(' '))}&entry.${FORM.eProb}=${encodeURIComponent(label||probLabel(p))}`;
 
 /* ---------- 문제 정의 ---------- */
