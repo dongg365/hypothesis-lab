@@ -218,11 +218,12 @@ details.hint ol{margin:4px 0 12px;padding-left:22px}
 @media(max-width:600px){table{font-size:13px}}
 .ver{position:fixed;right:10px;bottom:8px;z-index:50;font:600 12px/1 "Red Hat Text",sans-serif;color:var(--mut,#667);background:rgba(255,255,255,.85);border:1px solid rgba(0,0,0,.1);border-radius:999px;padding:4px 9px;pointer-events:none}
 @media print{.ver{display:none}}
+.acts.tolist{justify-content:center;margin:8px 0 40px}
 </style>
 </head>
 <body>
 <main id="app"><section class="hero band"><div class="wrap"><div><h1>가설 탐구 실험실</h1><p>불러오는 중…</p></div></div></section></main>
-<div class="ver" aria-label="프로그램 버전">v1.14</div>
+<div class="ver" aria-label="프로그램 버전">v1.15</div>
 <div id="toast" role="status" aria-live="polite"></div>
 <div id="cbox" hidden><p><b>아래 글을 선택해서 복사하세요</b> (Ctrl+C 또는 길게 눌러 복사)</p><textarea id="cboxt" readonly aria-label="복사할 내용"></textarea><div class="acts"><button data-a="cboxx">닫기</button></div></div>
 <script>
@@ -538,6 +539,7 @@ function renderWork(id){const p=getProb(id);if(!p)return renderHome();CUR=id;con
   if(lc.closed&&!pj.done)h+=`<div class="step"><h3>다음 단계</h3><p>${verdictOf(p,lc)==='s'?'가설이 맞았어요. 다른 변인도 확인해 보거나 탐구를 마칠 수 있어요.':verdictOf(p,lc)==='u'?'이 실험으로는 가설을 확인할 수 없어요. 가설에 맞는 실험을 다시 해 보세요.':'가설이 실험 결과와 달라요. 가설을 고쳐 다시 탐구해 보세요.'}</p><div class="acts"><button class="${verdictOf(p,lc)==='s'?'':'pri'}" data-a="newcyc">가설을 수정해 다시 탐구</button><button class="${verdictOf(p,lc)==='s'?'pri':''}" data-a="finish">탐구 마치기</button></div></div>`;
   if(pj.done){h+=p.concept?`<div class="concept"><h3>과학 개념 정리</h3><p>${esc(p.concept)}</p></div>`:'';h+=`<div class="acts" style="margin-bottom:18px"><button data-a="more">새 가설로 더 탐구하기</button></div>`}
   h+=`<div class="step rep"><h3>탐구 보고서</h3><p class="mut">지금까지의 탐구 과정 전체를 보고서 형식으로 복사해요. 한글(HWP)이나 문서에 붙여넣어 제출하세요. 표는 탭으로 구분되어 있어요.</p><div class="row2" style="grid-template-columns:minmax(0,1fr) minmax(0,2fr)"><div><label for="cls">반</label><select id="cls" data-f="cls">${opt('','반 선택',!S.cls)}${CLASSES.map(c=>opt(c,c,S.cls===c)).join('')}</select></div><div><label for="nm">학번과 이름</label><input id="nm" data-f="name" value="${esc(S.name)}" placeholder="예: 10101 김탐구"></div></div>${FORM.base?`<p class="tip" style="margin-top:14px"><b>제출 방법</b>: ① 반을 고르고 학번과 이름을 써요. ② [구글 설문지로 제출하기]를 누르면 보고서가 자동으로 복사되고 설문지가 열려요. 이름과 문제는 미리 채워져 있어요. ③ 설문지의 "탐구 보고서" 칸에 붙여넣기(Ctrl+V, 휴대폰은 길게 눌러 붙여넣기)한 뒤 제출해요.</p>`:''}<div class="acts">${FORM.base?`<a class="btn pri" id="sub" data-a="sub" href="${esc(formURL(p))}" target="_blank" rel="noopener">구글 설문지로 제출하기</a><button data-a="rep">탐구 보고서 복사</button>`:'<button class="pri" data-a="rep">탐구 보고서 복사</button>'}<button data-a="reset">이 문제 처음부터 다시</button></div><details class="hint" style="margin-top:14px"><summary>보고서 미리보기</summary><textarea id="reptxt" readonly aria-label="보고서 미리보기"></textarea></details></div>`;
+  h+='<div class="acts tolist"><a class="btn pri" href="#" data-a="tolist">← 문제 목록</a></div>';
   h+='</div></section>';
   $('#app').innerHTML=h;$('#reptxt').value=report();
   document.querySelectorAll('svg.graph').forEach(s=>{gRO.observe(s);drawG(s)})}
@@ -675,9 +677,11 @@ function runExp(btn,ci,ei){if(busy)return;const p=getProb(CUR),pj=project(CUR),c
   step()}
 
 function rerender(){const y=scrollY;route(true);scrollTo(0,y)}
+let TOLIST=false;
 function route(keep){const h=decodeURIComponent(location.hash.slice(1));const cb=$('#cbox');if(cb)cb.hidden=true;
   if(!h)renderHome();else if(h==='make'){if(B&&B._for!=='new'&&!keep)B=null;renderBuilder(null)}else if(h.startsWith('edit-'))renderBuilder(h.slice(5));else if(getProb(h))renderWork(h);else renderHome();
-  if(!keep)scrollTo(0,0)}
+  if(!keep)scrollTo(0,0);
+  if(TOLIST&&!h){TOLIST=false;$('.probs')?.scrollIntoView()}}
 
 function setF(el,ch){const f=el.dataset.f;if(f==='name'||f==='cls'){S[f]=el.value;save();const r=$('#reptxt');if(r)r.value=report();const sb=$('#sub');if(sb&&CUR)sb.href=formURL(getProb(CUR));return}
   const cy=el.closest('[data-ci]');if(!cy)return;const p=getProb(CUR),pj=project(CUR),c=pj.cycles[+cy.dataset.ci];const ex=el.closest('[data-ei]');const e=ex?c.exps[+ex.dataset.ei]:null;let re=false;const k=el.dataset.k;
@@ -699,6 +703,7 @@ function cellIn(el){const[li,ti,k]=el.dataset.cell.split(',');const cy=el.closes
 function arm(btn,fn,label){if(btn.dataset.armed)return fn();btn.dataset.armed='1';const t=btn.textContent;btn.textContent=label||'한 번 더 누르면 삭제';setTimeout(()=>{if(btn.isConnected){delete btn.dataset.armed;btn.textContent=t}},3000)}
 
 document.addEventListener('click',ev=>{const b=ev.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;
+  if(a==='tolist'){TOLIST=true;return}
   if(a==='cboxx'){$('#cbox').hidden=true;return}
   if(a==='imp'){const x=$('#impbox');x.hidden=!x.hidden;if(!x.hidden)$('#impt').focus();return}
   if(a==='doimp')return doImport();
