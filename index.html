@@ -139,6 +139,7 @@ details.cyc .step{background:var(--bg)}
 .rec h2{font-size:20px;margin:0 0 10px}.rec ul{list-style:none;margin:12px 0 8px;padding:0}.rec li{padding:9px 0;border-top:1px solid var(--line)}
 .rec li a{font-weight:700;color:inherit;text-decoration:none}.rec li a:hover{text-decoration:underline}.rec p{font-size:13px;margin:0}
 .rec .send label{display:block;font-size:13px;font-weight:700;margin:8px 0 2px}.rec .send select,.rec .send input{width:100%;box-sizing:border-box}
+.rec .send~.acts .off,.rec .acts .off{background:#8b90a0;border-color:#8b90a0;color:#fff;cursor:not-allowed}.rec p.why{margin:0 0 8px;font-weight:700;color:var(--mag2)}
 .rec .cnt{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;text-align:center;font-size:12px}.rec .cnt div{border:1px solid var(--line);border-radius:10px;padding:6px 2px}.rec .cnt b{display:block;font-size:22px}
 .rec .cnt .s b{color:var(--ok)}.rec .cnt .r b{color:var(--mag2)}
 @media(min-width:1100px){.home{display:grid;grid-template-columns:minmax(0,1fr) 290px;align-items:start}.probs{grid-column:1;grid-row:1}.rec{grid-column:2;grid-row:1;position:sticky;top:16px;max-height:calc(100vh - 60px);overflow:auto;margin:24px 16px 24px 0}}
@@ -223,7 +224,7 @@ details.hint ol{margin:4px 0 12px;padding-left:22px}
 </head>
 <body>
 <main id="app"><section class="hero band"><div class="wrap"><div><h1>가설 탐구 실험실</h1><p>불러오는 중…</p></div></div></section></main>
-<div class="ver" aria-label="프로그램 버전">v1.20</div>
+<div class="ver" aria-label="프로그램 버전">v1.21</div>
 <div id="toast" role="status" aria-live="polite"></div>
 <div id="cbox" hidden><p><b>아래 글을 선택해서 복사하세요</b> (Ctrl+C 또는 길게 눌러 복사)</p><textarea id="cboxt" readonly aria-label="복사할 내용"></textarea><div class="acts"><button data-a="cboxx">닫기</button></div></div>
 <script>
@@ -471,11 +472,14 @@ const started=pj=>!!pj&&(pj.cycles.length>1||pj.cycles[0].locked||!!pj.cycles[0]
 const marks=(p,pj)=>pj.cycles.map((c,i)=>{const v=verdictOf(p,c);return v?`<span class="vd ${v}">${i+1}차 ${RES[v]}</span>`:''}).join('');
 const explored=()=>[...PROBS,...S.custom.map(d=>buildCustom(d))].filter(p=>started(S.proj[p.id]));
 const SHORT={s:'✓ 맞음',r:'✗ 틀림',u:'? 확인 안 됨',n:'△ 맞지만 해결 아님'};
+/* 최종 기록은 탐구한 번호 문제가 모두 '가설 맞음'(마지막 결론 기준)일 때만 보낸다 */
+const lastV=p=>{const d=S.proj[p.id].cycles.map(c=>verdictOf(p,c)).filter(v=>v&&v!=='n');return d.length?d[d.length-1]:''};
+function sendBlock(){const list=explored().filter(p=>p.no);if(!list.length)return'번호가 있는 문제를 1개 이상 해결해야 보낼 수 있어요.';const no=list.filter(p=>lastV(p)!=='s').map(p=>p.no+'번').join(', ');return no?`${no} 문제가 아직 해결되지 않았어요.`:''}
 function recordText(){const list=explored();const lines=list.map(p=>{const v=S.proj[p.id].cycles.map((c,i)=>{const r=verdictOf(p,c);return r?`${i+1}차 ${SHORT[r]}`:''}).filter(Boolean);return`${p.no?p.no+'. ':''}${p.title}: ${v.length?v.join(' → '):'아직 결론 전'}`});
   return['[탐구 기록]','반: '+(S.cls||'')+'   학번과 이름: '+(S.name||''),`탐구한 문제: ${list.length}개`,'',...lines].join('\n')}
-function recHTML(){const list=explored();
-  const last=p=>{const d=S.proj[p.id].cycles.map(c=>verdictOf(p,c)).filter(v=>v&&v!=='n');return d.length?d[d.length-1]:''};const n=k=>list.filter(p=>last(p)===k).length;
-  return`<aside class="rec" aria-label="내 탐구 기록"><h2>내 탐구 기록</h2>${list.length?`<div class="cnt"><div><b>${list.length}</b>탐구한 문제</div><div class="s"><b>${n('s')}</b>가설 맞음</div><div class="r"><b>${n('r')}</b>가설 틀림</div></div><ul>${list.map(p=>{const pj=S.proj[p.id],c=pj.cycles[pj.cycles.length-1];const now=!pj.done&&!c.closed?`<span class="vd">${pj.cycles.length}차 탐구 중</span>`:'';return`<li><a href="#${p.id}">${p.no?p.no+'. ':''}${esc(p.title)}</a><div class="mk">${marks(p,pj)}${now}</div></li>`}).join('')}</ul><p class="mut">맞음·틀림은 가설의 틀과 실험 자료를 비교해 자동으로 판정해요. 숫자는 문제별 마지막 결론을 센 값이에요. △(변하지 않는다는 가설)는 맞음에 넣지 않아요.</p><div class="send"><label for="cls">반</label><select id="cls" data-f="cls">${opt('','반 선택',!S.cls)}${CLASSES.map(c=>opt(c,c,S.cls===c)).join('')}</select><label for="nm">학번과 이름</label><input id="nm" data-f="name" value="${esc(S.name)}" placeholder="예: 10101 김탐구"></div><div class="acts"><a class="btn small pri" href="${FORM.base}" target="_blank" rel="noopener" data-a="send">최종 탐구기록 보내기</a></div><p class="mut">누르면 맞음·틀림 기록이 복사되고 설문지가 열려요. “탐구 보고서” 칸에 붙여넣고(Ctrl+V) 제출하세요.</p>`:'<p class="mut">아직 탐구한 문제가 없어요. 문제를 골라 가설을 세우면 여기에 기록돼요.</p>'}</aside>`}
+function recHTML(){const list=explored();const why=sendBlock();
+  const n=k=>list.filter(p=>lastV(p)===k).length;
+  return`<aside class="rec" aria-label="내 탐구 기록"><h2>내 탐구 기록</h2>${list.length?`<div class="cnt"><div><b>${list.length}</b>탐구한 문제</div><div class="s"><b>${n('s')}</b>가설 맞음</div><div class="r"><b>${n('r')}</b>가설 틀림</div></div><ul>${list.map(p=>{const pj=S.proj[p.id],c=pj.cycles[pj.cycles.length-1];const now=!pj.done&&!c.closed?`<span class="vd">${pj.cycles.length}차 탐구 중</span>`:'';return`<li><a href="#${p.id}">${p.no?p.no+'. ':''}${esc(p.title)}</a><div class="mk">${marks(p,pj)}${now}</div></li>`}).join('')}</ul><p class="mut">맞음·틀림은 가설의 틀과 실험 자료를 비교해 자동으로 판정해요. 숫자는 문제별 마지막 결론을 센 값이에요. △(변하지 않는다는 가설)는 맞음에 넣지 않아요.</p><div class="send"><label for="cls">반</label><select id="cls" data-f="cls">${opt('','반 선택',!S.cls)}${CLASSES.map(c=>opt(c,c,S.cls===c)).join('')}</select><label for="nm">학번과 이름</label><input id="nm" data-f="name" value="${esc(S.name)}" placeholder="예: 10101 김탐구"></div><div class="acts"><a class="btn small pri${why?' off':''}" href="${why?'#':FORM.base}" target="_blank" rel="noopener" data-a="send"${why?' aria-disabled="true"':''}>최종 탐구기록 보내기</a></div>${why?`<p class="why" role="status">${why} 탐구한 문제의 가설이 모두 맞음이 되면 보낼 수 있어요.</p>`:''}<p class="mut">누르면 맞음·틀림 기록이 복사되고 설문지가 열려요. “탐구 보고서” 칸에 붙여넣고(Ctrl+V) 제출하세요.</p>`:'<p class="mut">아직 탐구한 문제가 없어요. 문제를 골라 가설을 세우면 여기에 기록돼요.</p>'}</aside>`}
 function card(p){const pj=S.proj[p.id];const st=!pj?['시작 전','']:pj.done?['탐구 완료','done']:[`${pj.cycles.length}차 탐구 중`,'go'];const lc=p.lv==='안내형'?'c1':p.lv==='도전'?'c3':'c2';
   const inner=`${scene(p.scene)}<div class="b"><div class="meta">${p.no?p.no+' · ':''}${esc(p.area)} <span class="chip ${lc}">${esc(p.lv)}</span></div><h3>${esc(p.title)}</h3><div class="meta">${esc(p.sum)}</div><div class="st ${st[1]}">${st[0]}</div>${pj&&marks(p,pj)?`<div class="mk">${marks(p,pj)}</div>`:''}`;
   if(!p.custom)return`<a class="card" href="#${p.id}">${inner}</div></a>`;
@@ -771,7 +775,7 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('[data-a]');if(
   if(a==='bdelo'){if(B.outs.length<2)return toast('측정값은 하나 이상 있어야 해요.');B.outs.splice(+b.dataset.i,1);return rerender()}
   if(a==='bsave')return bSave();
   if(a==='bcancel'){const t=B&&B._for;B=null;location.hash=t&&t!=='new'?t:'';return}
-  if(a==='send'){if(!S.cls){ev.preventDefault();toast('먼저 반을 골라 주세요.');$('#cls')?.focus();return}if(!S.name.trim()){ev.preventDefault();toast('먼저 학번과 이름을 써 주세요.');$('#nm')?.focus();return}b.href=formURL(null,REC_LABEL);return copyText(recordText(),'기록을 복사했어요. 열린 설문지의 “탐구 보고서” 칸에 붙여넣으세요.')}
+  if(a==='send'){const why=sendBlock();if(why){ev.preventDefault();return toast(why)}if(!S.cls){ev.preventDefault();toast('먼저 반을 골라 주세요.');$('#cls')?.focus();return}if(!S.name.trim()){ev.preventDefault();toast('먼저 학번과 이름을 써 주세요.');$('#nm')?.focus();return}b.href=formURL(null,REC_LABEL);return copyText(recordText(),'기록을 복사했어요. 열린 설문지의 “탐구 보고서” 칸에 붙여넣으세요.')}
   if(!CUR)return;const p=getProb(CUR),pj=project(CUR);const cy=b.closest('[data-ci]');const ci=cy?+cy.dataset.ci:pj.cycles.length-1;const c=pj.cycles[ci];const ex=b.closest('[data-ei]');const ei=ex?+ex.dataset.ei:-1;const e=ei>=0?c.exps[ei]:null;
   switch(a){
     case'lock':{if(!predOk(p,c))return toast('가설의 틀에서 네 칸을 모두 골라 주세요.');c.hyp=predTxt(p,c);c.locked=true;if(!c.exps.length)c.exps.push(newExp(p,c));break}
